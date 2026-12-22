@@ -101,11 +101,17 @@ Seed базовый и идемпотентный: повторный запус
 | `pnpm db:seed`                      | Идемпотентный seed                                               |
 | `pnpm format` / `pnpm format:check` | Prettier                                                         |
 
-Интеграционные тесты запускаются только против изолированной БД:
+Интеграционные тесты запускаются только против изолированной БД. Отдельный контейнер с тестовой БД (порт 55432, чтобы не пересекаться с compose):
 
 ```sh
-TEST_DATABASE_URL=postgresql://chetverochka:<пароль>@127.0.0.1:55432/chetverochka_test?schema=public pnpm test:integration
+docker run -d --name chetverochka-test-pg -e POSTGRES_USER=chetverochka -e POSTGRES_PASSWORD=<тестовый-пароль> -e POSTGRES_DB=chetverochka_test -p 127.0.0.1:55432:5432 postgres:17-alpine
 ```
+
+```sh
+TEST_DATABASE_URL=postgresql://chetverochka:<тестовый-пароль>@127.0.0.1:55432/chetverochka_test?schema=public pnpm test:integration
+```
+
+Для PowerShell: `$env:TEST_DATABASE_URL='...'; pnpm.cmd run test:integration`.
 
 Они применяют миграции к этой БД, проверяют CHECK-ограничения, частичный уникальный индекс открытых `Issue`, идемпотентность seed, health-endpoints, единый формат ошибок и Swagger.
 
