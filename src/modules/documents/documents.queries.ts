@@ -32,9 +32,10 @@ export class ListDocumentsQuery {
 }
 
 @QueryHandler(ListDocumentsQuery)
-export class ListDocumentsHandler
-  implements IQueryHandler<ListDocumentsQuery, { data: DocumentView[] }>
-{
+export class ListDocumentsHandler implements IQueryHandler<
+  ListDocumentsQuery,
+  { data: DocumentView[] }
+> {
   constructor(private readonly prisma: PrismaService) {}
 
   async execute(query: ListDocumentsQuery): Promise<{ data: DocumentView[] }> {
@@ -85,9 +86,10 @@ export interface DownloadDocumentResult {
 }
 
 @QueryHandler(DownloadDocumentQuery)
-export class DownloadDocumentHandler
-  implements IQueryHandler<DownloadDocumentQuery, DownloadDocumentResult>
-{
+export class DownloadDocumentHandler implements IQueryHandler<
+  DownloadDocumentQuery,
+  DownloadDocumentResult
+> {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(APP_ENV) private readonly env: AppEnv,

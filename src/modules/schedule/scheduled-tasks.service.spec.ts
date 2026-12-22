@@ -197,7 +197,9 @@ describe('Scheduled tasks (T23)', () => {
     expect(created).toBe(4);
     expect(state.notifications).toHaveLength(4);
     const soon = state.notifications.filter((entry) => entry.type === 'request.deadline.soon');
-    const overdue = state.notifications.filter((entry) => entry.type === 'request.deadline.overdue');
+    const overdue = state.notifications.filter(
+      (entry) => entry.type === 'request.deadline.overdue',
+    );
     expect(soon).toHaveLength(2);
     expect(overdue).toHaveLength(2);
     expect(new Set(soon.map((entry) => entry.dedupKey)).size).toBe(1);

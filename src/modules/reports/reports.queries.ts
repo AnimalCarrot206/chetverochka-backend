@@ -86,7 +86,11 @@ async function buildReport(
     where.status = filters.status;
   }
 
-  if (actorRole === 'PURCHASER' && filters.purchaserId !== undefined && filters.purchaserId !== actorId) {
+  if (
+    actorRole === 'PURCHASER' &&
+    filters.purchaserId !== undefined &&
+    filters.purchaserId !== actorId
+  ) {
     return { rows: [], totals: emptyTotals() };
   }
 
@@ -229,9 +233,10 @@ export class ListReportsRequestsQuery {
 }
 
 @QueryHandler(ListReportsRequestsQuery)
-export class ListReportsRequestsHandler
-  implements IQueryHandler<ListReportsRequestsQuery, ReportsResult>
-{
+export class ListReportsRequestsHandler implements IQueryHandler<
+  ListReportsRequestsQuery,
+  ReportsResult
+> {
   constructor(private readonly prisma: PrismaService) {}
 
   async execute(query: ListReportsRequestsQuery): Promise<ReportsResult> {
@@ -264,9 +269,10 @@ export class ExportReportsRequestsQuery {
 }
 
 @QueryHandler(ExportReportsRequestsQuery)
-export class ExportReportsRequestsHandler
-  implements IQueryHandler<ExportReportsRequestsQuery, ReportExportResult>
-{
+export class ExportReportsRequestsHandler implements IQueryHandler<
+  ExportReportsRequestsQuery,
+  ReportExportResult
+> {
   constructor(private readonly prisma: PrismaService) {}
 
   async execute(query: ExportReportsRequestsQuery): Promise<ReportExportResult> {

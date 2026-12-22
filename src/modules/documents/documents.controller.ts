@@ -105,7 +105,10 @@ export class RequestsDocumentsController {
   @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Требуется вход' })
   @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Доступ запрещён' })
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Заявка или заказ не найдены' })
-  @ApiUnsupportedMediaTypeResponse({ type: ErrorResponseDto, description: 'Тип файла не поддерживается' })
+  @ApiUnsupportedMediaTypeResponse({
+    type: ErrorResponseDto,
+    description: 'Тип файла не поддерживается',
+  })
   upload(
     @Param('rid') rid: string,
     @Body() dto: UploadDocumentDto,
@@ -172,15 +175,15 @@ export class DocumentsController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ operationId: 'documentsDelete', summary: 'Удалить документ (только автор до архива)' })
+  @ApiOperation({
+    operationId: 'documentsDelete',
+    summary: 'Удалить документ (только автор до архива)',
+  })
   @ApiNoContentResponse({ description: 'Документ удалён' })
   @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Требуется вход' })
   @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Удалять может только автор' })
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Документ не найден' })
-  async remove(
-    @Param('id') id: string,
-    @Req() request: AuthenticatedRequest,
-  ): Promise<void> {
+  async remove(@Param('id') id: string, @Req() request: AuthenticatedRequest): Promise<void> {
     const actor = requireActor(request, ['ORGANIZER', 'PURCHASER', 'SUPPLIER']);
     await this.commandBus.execute<DeleteDocumentCommand, undefined>(
       new DeleteDocumentCommand(actor.id, actor.role, requestTraceId(request), id),

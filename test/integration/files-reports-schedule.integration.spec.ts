@@ -408,14 +408,10 @@ describe('Documents, reports, audit and scheduled tasks (T23, T24, T27)', () => 
         size: PDF.length,
       });
 
-      const uploadCsv = await upload(
-        base,
-        fx.purchaserToken,
-        CSV,
-        'spec.csv',
-        'text/csv',
-        { kind: 'INVOICE', orderId: fx.order1 },
-      );
+      const uploadCsv = await upload(base, fx.purchaserToken, CSV, 'spec.csv', 'text/csv', {
+        kind: 'INVOICE',
+        orderId: fx.order1,
+      });
       expect(uploadCsv.status).toBe(201);
       const csvDoc = (uploadCsv.body as { data: DocumentBody }).data;
       expect(csvDoc.orderId).toBe(fx.order1);
@@ -436,25 +432,16 @@ describe('Documents, reports, audit and scheduled tasks (T23, T24, T27)', () => 
       expect(xlsxDoc.orderId).toBe(fx.order1);
 
       // Поставщик обязан указать свой orderId.
-      const missingOrder = await upload(
-        base,
-        fx.supplier1Token,
-        PNG,
-        'photo.png',
-        'image/png',
-        { kind: 'PHOTO' },
-      );
+      const missingOrder = await upload(base, fx.supplier1Token, PNG, 'photo.png', 'image/png', {
+        kind: 'PHOTO',
+      });
       expect(missingOrder.status).toBe(400);
       expect(errorCode(missingOrder)).toBe('VALIDATION_ERROR');
 
-      const foreignOrder = await upload(
-        base,
-        fx.supplier1Token,
-        PNG,
-        'photo.png',
-        'image/png',
-        { kind: 'PHOTO', orderId: fx.order2 },
-      );
+      const foreignOrder = await upload(base, fx.supplier1Token, PNG, 'photo.png', 'image/png', {
+        kind: 'PHOTO',
+        orderId: fx.order2,
+      });
       expect(foreignOrder.status).toBe(404);
       expect(errorCode(foreignOrder)).toBe('NOT_FOUND');
 
@@ -476,7 +463,11 @@ describe('Documents, reports, audit and scheduled tasks (T23, T24, T27)', () => 
       const supplierNoOrder = await authed('get', base, fx.supplier1Token);
       expect(supplierNoOrder.status).toBe(400);
       expect(errorCode(supplierNoOrder)).toBe('VALIDATION_ERROR');
-      const supplierForeign = await authed('get', `${base}?orderId=${fx.order2}`, fx.supplier1Token);
+      const supplierForeign = await authed(
+        'get',
+        `${base}?orderId=${fx.order2}`,
+        fx.supplier1Token,
+      );
       expect(supplierForeign.status).toBe(404);
       const supplierOwn = await authed('get', `${base}?orderId=${fx.order1}`, fx.supplier1Token);
       expect(supplierOwn.status).toBe(200);
@@ -537,27 +528,26 @@ describe('Documents, reports, audit and scheduled tasks (T23, T24, T27)', () => 
       const fx = await createDocFixture();
       const base = `/api/requests/${fx.requestId}/documents`;
       const filesBefore = await listFilesRecursive(uploadDir);
-      const uploaded = await upload(base, fx.organizerToken, PDF, 'Договор.pdf', 'application/pdf', {
-        kind: 'CONTRACT',
-      });
+      const uploaded = await upload(
+        base,
+        fx.organizerToken,
+        PDF,
+        'Договор.pdf',
+        'application/pdf',
+        {
+          kind: 'CONTRACT',
+        },
+      );
       expect(uploaded.status).toBe(201);
       const doc = (uploaded.body as { data: DocumentBody }).data;
       const filesAfterUpload = await listFilesRecursive(uploadDir);
       expect(filesAfterUpload).toHaveLength(filesBefore.length + 1);
 
-      const foreignDelete = await authed(
-        'delete',
-        `/api/documents/${doc.id}`,
-        fx.purchaserToken,
-      );
+      const foreignDelete = await authed('delete', `/api/documents/${doc.id}`, fx.purchaserToken);
       expect(foreignDelete.status).toBe(403);
       expect(errorCode(foreignDelete)).toBe('FORBIDDEN');
 
-      const supplierDelete = await authed(
-        'delete',
-        `/api/documents/${doc.id}`,
-        fx.supplier1Token,
-      );
+      const supplierDelete = await authed('delete', `/api/documents/${doc.id}`, fx.supplier1Token);
       expect(supplierDelete.status).toBe(404);
 
       const deleteOwn = await authed('delete', `/api/documents/${doc.id}`, fx.organizerToken);
@@ -588,24 +578,59 @@ describe('Documents, reports, audit and scheduled tasks (T23, T24, T27)', () => 
       const base = `/api/requests/${fx.requestId}/documents`;
       const before = await listFilesRecursive(uploadDir);
 
-      const exe = await upload(base, fx.organizerToken, Buffer.from('MZ\u0090\u0000', 'latin1'), 'virus.exe', 'application/octet-stream', { kind: 'OTHER' });
+      const exe = await upload(
+        base,
+        fx.organizerToken,
+        Buffer.from('MZ\u0090\u0000', 'latin1'),
+        'virus.exe',
+        'application/octet-stream',
+        { kind: 'OTHER' },
+      );
       expect(exe.status).toBe(415);
       expect(errorCode(exe)).toBe('UNSUPPORTED_MEDIA_TYPE');
 
-      const html = await upload(base, fx.organizerToken, Buffer.from('<html><script>alert(1)</script></html>'), 'page.html', 'text/html', { kind: 'OTHER' });
+      const html = await upload(
+        base,
+        fx.organizerToken,
+        Buffer.from('<html><script>alert(1)</script></html>'),
+        'page.html',
+        'text/html',
+        { kind: 'OTHER' },
+      );
       expect(html.status).toBe(415);
       expect(errorCode(html)).toBe('UNSUPPORTED_MEDIA_TYPE');
 
-      const svg = await upload(base, fx.organizerToken, Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'), 'image.svg', 'image/svg+xml', { kind: 'PHOTO' });
+      const svg = await upload(
+        base,
+        fx.organizerToken,
+        Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'),
+        'image.svg',
+        'image/svg+xml',
+        { kind: 'PHOTO' },
+      );
       expect(svg.status).toBe(415);
       expect(errorCode(svg)).toBe('UNSUPPORTED_MEDIA_TYPE');
 
-      const spoofed = await upload(base, fx.organizerToken, Buffer.from('<html>not pdf</html>'), 'fake.pdf', 'application/pdf', { kind: 'CONTRACT' });
+      const spoofed = await upload(
+        base,
+        fx.organizerToken,
+        Buffer.from('<html>not pdf</html>'),
+        'fake.pdf',
+        'application/pdf',
+        { kind: 'CONTRACT' },
+      );
       expect(spoofed.status).toBe(415);
       expect(errorCode(spoofed)).toBe('UNSUPPORTED_MEDIA_TYPE');
 
       const oversized = Buffer.alloc(TEN_MIB + 1, 0x25);
-      const tooLarge = await upload(base, fx.organizerToken, oversized, 'big.pdf', 'application/pdf', { kind: 'CONTRACT' });
+      const tooLarge = await upload(
+        base,
+        fx.organizerToken,
+        oversized,
+        'big.pdf',
+        'application/pdf',
+        { kind: 'CONTRACT' },
+      );
       expect(tooLarge.status).toBe(413);
       expect(errorCode(tooLarge)).toBe('FILE_TOO_LARGE');
 
@@ -640,7 +665,11 @@ describe('Documents, reports, audit and scheduled tasks (T23, T24, T27)', () => 
       const organizer = await createUser('org-rep@test.local', 'ORGANIZER', 'Анна Организатор');
       const purchaser = await createUser('pur-rep@test.local', 'PURCHASER', 'Борис Закупщик');
       const otherPurchaser = await createUser('pur2-rep@test.local', 'PURCHASER', 'Вера Закупщик');
-      const foreignOrganizer = await createUser('org2-rep@test.local', 'ORGANIZER', 'Глеб Организатор');
+      const foreignOrganizer = await createUser(
+        'org2-rep@test.local',
+        'ORGANIZER',
+        'Глеб Организатор',
+      );
       const supplier = await createSupplier('sup-rep@test.local', 'Поставщик Отчёта');
       const eventId = await createEvent(organizer, 'Конференция 2026');
       const foreignEventId = await createEvent(foreignOrganizer, 'Чужое мероприятие');
@@ -871,11 +900,7 @@ describe('Documents, reports, audit and scheduled tasks (T23, T24, T27)', () => 
       );
       const screenBody = screen.body as ReportsBody;
 
-      const csvResponse = await authed(
-        'get',
-        exportUrl(fx, { format: 'csv' }),
-        fx.organizerToken,
-      )
+      const csvResponse = await authed('get', exportUrl(fx, { format: 'csv' }), fx.organizerToken)
         .buffer(true)
         .parse(binaryParser);
       expect(csvResponse.status).toBe(200);
@@ -900,11 +925,7 @@ describe('Documents, reports, audit and scheduled tasks (T23, T24, T27)', () => 
         screenBody.totals.remainingToPay,
       ]);
 
-      const xlsxResponse = await authed(
-        'get',
-        exportUrl(fx, { format: 'xlsx' }),
-        fx.organizerToken,
-      )
+      const xlsxResponse = await authed('get', exportUrl(fx, { format: 'xlsx' }), fx.organizerToken)
         .buffer(true)
         .parse(binaryParser);
       expect(xlsxResponse.status).toBe(200);
@@ -1119,7 +1140,9 @@ describe('Documents, reports, audit and scheduled tasks (T23, T24, T27)', () => 
 
       // Проверяем статус поставщика в инвайтах и получателей напоминаний.
       await scheduled.sendDeadlineReminders();
-      const firstCount = await prisma.notification.count({ where: { path: `/requests/${requestId}` } });
+      const firstCount = await prisma.notification.count({
+        where: { path: `/requests/${requestId}` },
+      });
       expect(firstCount).toBe(2);
       const reminders = await prisma.notification.findMany({
         where: { path: `/requests/${requestId}` },
@@ -1138,9 +1161,9 @@ describe('Documents, reports, audit and scheduled tasks (T23, T24, T27)', () => 
       ).toBe(0);
 
       await scheduled.sendDeadlineReminders();
-      expect(
-        await prisma.notification.count({ where: { path: `/requests/${requestId}` } }),
-      ).toBe(2);
+      expect(await prisma.notification.count({ where: { path: `/requests/${requestId}` } })).toBe(
+        2,
+      );
     });
 
     it('daily cleanup removes expired tokens and sessions and stale temp files', async () => {
@@ -1192,9 +1215,7 @@ describe('Documents, reports, audit and scheduled tasks (T23, T24, T27)', () => 
       await scheduled.cleanupExpiredData();
 
       expect(await prisma.actionToken.count({ where: { expiresAt: { lt: new Date() } } })).toBe(0);
-      expect(
-        await prisma.actionToken.count({ where: { expiresAt: { gt: new Date() } } }),
-      ).toBe(1);
+      expect(await prisma.actionToken.count({ where: { expiresAt: { gt: new Date() } } })).toBe(1);
       await expect(
         prisma.session.findUniqueOrThrow({ where: { id: expiredSession.id } }),
       ).rejects.toThrow();

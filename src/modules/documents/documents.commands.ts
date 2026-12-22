@@ -44,9 +44,7 @@ export class UploadDocumentCommand {
 }
 
 @CommandHandler(UploadDocumentCommand)
-export class UploadDocumentHandler
-  implements ICommandHandler<UploadDocumentCommand, DocumentView>
-{
+export class UploadDocumentHandler implements ICommandHandler<UploadDocumentCommand, DocumentView> {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,

@@ -8,4 +8,11 @@ src/generated/
 !.env.example
 uploads/
 data/
+dumps/
+secrets/
+*.pem
+*.key
+*.p12
+*.dump
+*.bak
 .pnpm-store/
