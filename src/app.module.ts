@@ -8,6 +8,7 @@ import { APP_ENV, type AppEnv } from './config/env.js';
 import { PrismaModule } from './infrastructure/prisma/prisma.module.js';
 import { StorageModule } from './infrastructure/storage/storage.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
+import { ApprovalsModule } from './modules/approvals/approvals.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { DashboardModule } from './modules/dashboard/dashboard.module.js';
@@ -15,6 +16,7 @@ import { EventsModule } from './modules/events/events.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { OffersModule } from './modules/offers/offers.module.js';
+import { OrdersModule } from './modules/orders/orders.module.js';
 import { RequestsModule } from './modules/requests/requests.module.js';
 import { SuppliersModule } from './modules/suppliers/suppliers.module.js';
 import { UsersModule } from './modules/users/users.module.js';
@@ -62,6 +64,8 @@ import { UsersModule } from './modules/users/users.module.js';
     SuppliersModule,
     RequestsModule,
     OffersModule,
+    ApprovalsModule,
+    OrdersModule,
     HealthModule,
   ],
 })

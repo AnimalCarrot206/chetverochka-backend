@@ -6658,6 +6658,535 @@
         ]
       }
     },
+    "/api/requests/{rid}/approve": {
+      "post": {
+        "operationId": "requestsApprove",
+        "parameters": [
+          {
+            "name": "rid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Заявка APPROVED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Доступ только для ORGANIZER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Заявка не найдена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "BUDGET_EXCEEDED, VERSION_CONFLICT или INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Утвердить версию сметы и зарезервировать бюджет",
+        "tags": [
+          "approvals"
+        ]
+      }
+    },
+    "/api/requests/{rid}/reject": {
+      "post": {
+        "operationId": "requestsReject",
+        "parameters": [
+          {
+            "name": "rid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Заявка REWORK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Не указана причина",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Доступ только для ORGANIZER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Заявка не найдена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "VERSION_CONFLICT или INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Отклонить смету с причиной",
+        "tags": [
+          "approvals"
+        ]
+      }
+    },
+    "/api/requests/{rid}/reopen": {
+      "post": {
+        "operationId": "requestsReopen",
+        "parameters": [
+          {
+            "name": "rid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReopenRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Заявка REWORK, резерв снят",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Не указана причина",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Доступ только для ORGANIZER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Заявка не найдена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "VERSION_CONFLICT, INVALID_STATE или уже есть заказы",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Вернуть утверждённую смету на доработку и снять резерв",
+        "tags": [
+          "approvals"
+        ]
+      }
+    },
+    "/api/requests/{rid}/orders": {
+      "post": {
+        "operationId": "requestsOrdersCreate",
+        "parameters": [
+          {
+            "name": "rid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrdersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Заказы уже созданы ранее — возвращаются без дублей",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateOrdersResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Заказы созданы",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateOrdersResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Доступ только для PURCHASER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Заявка не найдена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "VERSION_CONFLICT или INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Создать заказы по утверждённой смете (по одному на поставщика)",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/orders": {
+      "get": {
+        "operationId": "ordersList",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "AWAITING_PAYMENT",
+                "PAID",
+                "PACKING",
+                "READY",
+                "IN_DELIVERY",
+                "DELIVERED",
+                "ACCEPTED"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Список заказов",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderListResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Доступ только для ORGANIZER, PURCHASER и SUPPLIER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Профиль поставщика не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Список доступных заказов",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
     "/api/health/live": {
       "get": {
         "operationId": "healthLive",
@@ -10166,6 +10695,281 @@
         },
         "required": [
           "data"
+        ]
+      },
+      "ApproveRequestDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 7,
+            "description": "Актуальная версия заявки"
+          },
+          "revisionNo": {
+            "type": "number",
+            "example": 1,
+            "description": "Номер утверждаемой версии сметы"
+          },
+          "eventVersion": {
+            "type": "number",
+            "example": 2,
+            "description": "Актуальная версия мероприятия"
+          },
+          "confirmIncrease": {
+            "type": "boolean",
+            "example": true,
+            "description": "Подтверждение увеличения бюджета мероприятия и/или лимита заявки"
+          },
+          "newEventBudget": {
+            "type": "string",
+            "example": "1500.00",
+            "description": "Новый бюджет мероприятия при подтверждённом увеличении"
+          },
+          "newBudgetLimit": {
+            "type": "string",
+            "example": "1200.00",
+            "description": "Новый лимит заявки при подтверждённом увеличении"
+          }
+        },
+        "required": [
+          "version",
+          "revisionNo",
+          "eventVersion"
+        ]
+      },
+      "RejectRequestDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 7
+          },
+          "revisionNo": {
+            "type": "number",
+            "example": 1
+          },
+          "reason": {
+            "type": "string",
+            "example": "Завышена цена на посуду",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "version",
+          "revisionNo",
+          "reason"
+        ]
+      },
+      "ReopenRequestDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 8
+          },
+          "reason": {
+            "type": "string",
+            "example": "Появились более выгодные предложения",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "version",
+          "reason"
+        ]
+      },
+      "CreateOrdersDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 8,
+            "description": "Актуальная версия заявки"
+          },
+          "revisionNo": {
+            "type": "number",
+            "example": 1,
+            "description": "Номер утверждённой версии сметы"
+          }
+        },
+        "required": [
+          "version",
+          "revisionNo"
+        ]
+      },
+      "OrderLineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Стаканы"
+          },
+          "unitCode": {
+            "type": "string",
+            "example": "шт"
+          },
+          "quantity": {
+            "type": "string",
+            "example": "3.000"
+          },
+          "price": {
+            "type": "string",
+            "example": "125.50"
+          },
+          "subtotal": {
+            "type": "string",
+            "example": "376.50"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "unitCode",
+          "quantity",
+          "price",
+          "subtotal"
+        ]
+      },
+      "OrderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "supplierId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "courierId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "pickup": {
+            "type": "string",
+            "example": "Москва, склад 1"
+          },
+          "destination": {
+            "type": "string",
+            "example": "Москва, зал А"
+          },
+          "delivery": {
+            "type": "string",
+            "example": "100.00"
+          },
+          "total": {
+            "type": "string",
+            "example": "636.50"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "AWAITING_PAYMENT",
+              "PAID",
+              "PACKING",
+              "READY",
+              "IN_DELIVERY",
+              "DELIVERED",
+              "ACCEPTED"
+            ],
+            "example": "AWAITING_PAYMENT"
+          },
+          "version": {
+            "type": "number",
+            "example": 1
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderLineDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "revisionId",
+          "requestId",
+          "supplierId",
+          "courierId",
+          "pickup",
+          "destination",
+          "delivery",
+          "total",
+          "status",
+          "version",
+          "paidAt",
+          "createdAt",
+          "lines"
+        ]
+      },
+      "CreateOrdersResultDto": {
+        "type": "object",
+        "properties": {
+          "orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderDto"
+            }
+          },
+          "requestVersion": {
+            "type": "number",
+            "example": 9
+          }
+        },
+        "required": [
+          "orders",
+          "requestVersion"
+        ]
+      },
+      "CreateOrdersResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CreateOrdersResultDto"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "OrderListResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ListMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
         ]
       },
       "HealthStatusDto": {
