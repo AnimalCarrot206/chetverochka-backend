@@ -21,7 +21,13 @@ import {
   validateParcelAllocation,
 } from './deliveries.rules.js';
 import { PARCEL_SELECT, toParcelView, type ParcelView } from './deliveries.views.js';
-import type { PackOrderDto, ReadyOrderDto, VersionDto } from './dto/delivery.dto.js';
+import type {
+  CreateIssueDto,
+  PackOrderDto,
+  ReadyOrderDto,
+  ResolveIssueDto,
+  VersionDto,
+} from './dto/delivery.dto.js';
 
 interface LockedOrderRow {
   id: string;
@@ -101,6 +107,96 @@ async function lockAccessibleOrder(
     throw new ApiError(404, 'NOT_FOUND');
   }
   return { order, request };
+}
+
+interface LockedParcelContext {
+  request: NonNullable<Awaited<ReturnType<typeof lockRequest>>>;
+  order: LockedOrderRow;
+  parcel: LockedParcelRow;
+}
+
+async function lockParcelContext(
+  tx: Prisma.TransactionClient,
+  parcelId: string,
+): Promise<LockedParcelContext> {
+  const parcelRef = await tx.parcel.findUnique({
+    where: { id: parcelId },
+    select: { orderId: true },
+  });
+  if (parcelRef === null) {
+    throw new ApiError(404, 'NOT_FOUND');
+  }
+  const requestId = await resolveOrderRequestId(tx, parcelRef.orderId);
+  if (requestId === undefined) {
+    throw new ApiError(404, 'NOT_FOUND');
+  }
+  const request = await lockRequest(tx, requestId);
+  if (request?.eventDeletedAt !== null) {
+    throw new ApiError(404, 'NOT_FOUND');
+  }
+  const order = await lockOrderForUpdate(tx, parcelRef.orderId);
+  if (order === undefined) {
+    throw new ApiError(404, 'NOT_FOUND');
+  }
+  const parcel = await lockParcelForUpdate(tx, parcelId);
+  if (parcel === undefined) {
+    throw new ApiError(404, 'NOT_FOUND');
+  }
+  if (parcel.orderId !== order.id) {
+    throw new ApiError(404, 'NOT_FOUND');
+  }
+  return { request, order, parcel };
+}
+
+function assertRequestMutable(request: NonNullable<Awaited<ReturnType<typeof lockRequest>>>): void {
+  if (request.status === 'ARCHIVED' || request.status === 'CANCELLED') {
+    throw new ApiError(409, 'INVALID_STATE', 'Заявка закрыта для изменений');
+  }
+}
+
+async function recalculateStatuses(
+  tx: Prisma.TransactionClient,
+  request: { id: string; status: string; version: number },
+  order: { id: string; status: OrderStatus; version: number },
+): Promise<{
+  nextOrderStatus: ReturnType<typeof computeOrderStatusFromParcels>;
+  orderVersion: number;
+  nextRequestStatus: ReturnType<typeof computeRequestStatusFromOrders>;
+  requestVersion: number;
+}> {
+  const orderParcels = await tx.parcel.findMany({
+    where: { orderId: order.id },
+    select: { status: true },
+  });
+  const nextOrderStatus = computeOrderStatusFromParcels(orderParcels.map((item) => item.status));
+  let orderVersion = order.version;
+  if (nextOrderStatus !== order.status) {
+    const updatedOrder = await tx.purchaseOrder.update({
+      where: { id: order.id },
+      data: { status: nextOrderStatus, version: { increment: 1 } },
+      select: { version: true },
+    });
+    orderVersion = updatedOrder.version;
+  }
+
+  const requestOrders = await tx.purchaseOrder.findMany({
+    where: { revision: { requestId: request.id } },
+    select: { parcels: { select: { status: true } } },
+  });
+  const nextRequestStatus = computeRequestStatusFromOrders(
+    requestOrders.map((item) => ({ statuses: item.parcels.map((parcel) => parcel.status) })),
+  );
+  let requestVersion = request.version;
+  if (nextRequestStatus !== request.status) {
+    const updatedRequest = await tx.purchaseRequest.update({
+      where: { id: request.id },
+      data: { status: nextRequestStatus, version: { increment: 1 } },
+      select: { version: true },
+    });
+    requestVersion = updatedRequest.version;
+  }
+
+  return { nextOrderStatus, orderVersion, nextRequestStatus, requestVersion };
 }
 
 async function orderMeta(
@@ -659,6 +755,410 @@ export class PickupParcelHandler implements ICommandHandler<PickupParcelCommand,
         });
       }
       await this.notifications.createMany(entries, tx);
+
+      return toParcelView(updatedParcel);
+    });
+  }
+}
+
+export class DeliverParcelCommand {
+  constructor(
+    public readonly actorId: string,
+    public readonly actorRole: Role,
+    public readonly traceId: string,
+    public readonly parcelId: string,
+    public readonly dto: VersionDto,
+  ) {}
+}
+
+@CommandHandler(DeliverParcelCommand)
+export class DeliverParcelHandler implements ICommandHandler<DeliverParcelCommand, ParcelView> {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
+  ) {}
+
+  async execute(command: DeliverParcelCommand): Promise<ParcelView> {
+    assertRole(command.actorRole, ['COURIER']);
+    if (!isUuid(command.parcelId)) {
+      throw new ApiError(404, 'NOT_FOUND');
+    }
+    return runSerializableTransaction(this.prisma, async (tx) => {
+      const { request, order, parcel } = await lockParcelContext(tx, command.parcelId);
+      if (order.courierId !== command.actorId) {
+        throw new ApiError(404, 'NOT_FOUND');
+      }
+      assertRequestMutable(request);
+      if (parcel.status !== 'PICKED_UP') {
+        throw new ApiError(
+          409,
+          'INVALID_STATE',
+          'Отметить доставку можно только для забранной посылки',
+        );
+      }
+      assertVersion(parcel.version, command.dto.version);
+
+      const updatedParcel = await tx.parcel.update({
+        where: { id: parcel.id },
+        data: { status: 'DELIVERED', deliveredAt: new Date(), version: { increment: 1 } },
+        select: PARCEL_SELECT,
+      });
+      const statuses = await recalculateStatuses(tx, request, order);
+
+      await this.audit.write(
+        {
+          actorId: command.actorId,
+          entity: 'Parcel',
+          entityId: parcel.id,
+          action: 'parcel.delivered',
+          changes: {
+            from: parcel.status,
+            to: 'DELIVERED',
+            orderId: order.id,
+            parcelVersion: updatedParcel.version,
+            orderStatus: statuses.nextOrderStatus,
+            orderVersion: statuses.orderVersion,
+            requestStatus: statuses.nextRequestStatus,
+            requestVersion: statuses.requestVersion,
+          },
+          traceId: command.traceId,
+        },
+        tx,
+      );
+
+      await this.notifications.createMany(
+        [
+          {
+            userId: request.organizerId,
+            dedupKey: `parcel.delivered:${parcel.id}:${updatedParcel.version}`,
+            type: 'parcel.delivered',
+            text: `Посылка №${parcel.number} доставлена`,
+            path: `/orders/${order.id}`,
+          },
+        ],
+        tx,
+      );
+
+      return toParcelView(updatedParcel);
+    });
+  }
+}
+
+export class AcceptParcelCommand {
+  constructor(
+    public readonly actorId: string,
+    public readonly actorRole: Role,
+    public readonly traceId: string,
+    public readonly parcelId: string,
+    public readonly dto: VersionDto,
+  ) {}
+}
+
+@CommandHandler(AcceptParcelCommand)
+export class AcceptParcelHandler implements ICommandHandler<AcceptParcelCommand, ParcelView> {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
+  ) {}
+
+  async execute(command: AcceptParcelCommand): Promise<ParcelView> {
+    assertRole(command.actorRole, ['ORGANIZER']);
+    if (!isUuid(command.parcelId)) {
+      throw new ApiError(404, 'NOT_FOUND');
+    }
+    return runSerializableTransaction(this.prisma, async (tx) => {
+      const { request, order, parcel } = await lockParcelContext(tx, command.parcelId);
+      if (request.organizerId !== command.actorId) {
+        throw new ApiError(404, 'NOT_FOUND');
+      }
+      assertRequestMutable(request);
+      if (parcel.status !== 'DELIVERED') {
+        throw new ApiError(409, 'INVALID_STATE', 'Принять можно только доставленную посылку');
+      }
+      assertVersion(parcel.version, command.dto.version);
+
+      const updatedParcel = await tx.parcel.update({
+        where: { id: parcel.id },
+        data: {
+          status: 'ACCEPTED',
+          acceptedAt: new Date(),
+          acceptedById: command.actorId,
+          version: { increment: 1 },
+        },
+        select: PARCEL_SELECT,
+      });
+      const statuses = await recalculateStatuses(tx, request, order);
+
+      await this.audit.write(
+        {
+          actorId: command.actorId,
+          entity: 'Parcel',
+          entityId: parcel.id,
+          action: 'parcel.accepted',
+          changes: {
+            from: parcel.status,
+            to: 'ACCEPTED',
+            orderId: order.id,
+            parcelVersion: updatedParcel.version,
+            orderStatus: statuses.nextOrderStatus,
+            orderVersion: statuses.orderVersion,
+            requestStatus: statuses.nextRequestStatus,
+            requestVersion: statuses.requestVersion,
+          },
+          traceId: command.traceId,
+        },
+        tx,
+      );
+
+      if (statuses.nextOrderStatus === 'ACCEPTED' && order.status !== 'ACCEPTED') {
+        const dedupKey = `order.accepted:${order.id}:${statuses.orderVersion}`;
+        const entries = [
+          {
+            userId: order.supplierUserId,
+            dedupKey,
+            type: 'order.accepted',
+            text: 'Все посылки заказа приняты организатором',
+            path: `/orders/${order.id}`,
+          },
+        ];
+        if (request.purchaserId !== null) {
+          entries.push({
+            userId: request.purchaserId,
+            dedupKey,
+            type: 'order.accepted',
+            text: 'Все посылки заказа приняты организатором',
+            path: `/orders/${order.id}`,
+          });
+        }
+        await this.notifications.createMany(entries, tx);
+      }
+
+      return toParcelView(updatedParcel);
+    });
+  }
+}
+
+export class CreateIssueCommand {
+  constructor(
+    public readonly actorId: string,
+    public readonly actorRole: Role,
+    public readonly traceId: string,
+    public readonly parcelId: string,
+    public readonly dto: CreateIssueDto,
+  ) {}
+}
+
+@CommandHandler(CreateIssueCommand)
+export class CreateIssueHandler implements ICommandHandler<CreateIssueCommand, ParcelView> {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
+  ) {}
+
+  async execute(command: CreateIssueCommand): Promise<ParcelView> {
+    assertRole(command.actorRole, ['ORGANIZER']);
+    if (!isUuid(command.parcelId)) {
+      throw new ApiError(404, 'NOT_FOUND');
+    }
+    if (command.dto.comment.length === 0) {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'Укажите комментарий к проблеме', {
+        details: { fields: [{ field: 'comment', reason: 'Комментарий обязателен' }] },
+      });
+    }
+    return runSerializableTransaction(this.prisma, async (tx) => {
+      const { request, order, parcel } = await lockParcelContext(tx, command.parcelId);
+      if (request.organizerId !== command.actorId) {
+        throw new ApiError(404, 'NOT_FOUND');
+      }
+      assertRequestMutable(request);
+      if (parcel.status !== 'DELIVERED') {
+        throw new ApiError(
+          409,
+          'INVALID_STATE',
+          'Проблему можно открыть только по доставленной посылке',
+        );
+      }
+      assertVersion(parcel.version, command.dto.version);
+      const openIssue = await tx.issue.findFirst({
+        where: { parcelId: parcel.id, resolvedAt: null },
+        select: { id: true },
+      });
+      if (openIssue !== null) {
+        throw new ApiError(409, 'INVALID_STATE', 'По посылке уже есть открытая проблема');
+      }
+
+      const issue = await tx.issue.create({
+        data: {
+          parcelId: parcel.id,
+          actorId: command.actorId,
+          kind: command.dto.kind,
+          comment: command.dto.comment,
+        },
+        select: { id: true },
+      });
+      const updatedParcel = await tx.parcel.update({
+        where: { id: parcel.id },
+        data: { status: 'ISSUE', version: { increment: 1 } },
+        select: PARCEL_SELECT,
+      });
+      const statuses = await recalculateStatuses(tx, request, order);
+
+      await this.audit.write(
+        {
+          actorId: command.actorId,
+          entity: 'Issue',
+          entityId: issue.id,
+          action: 'parcel.issue',
+          changes: {
+            parcelId: parcel.id,
+            orderId: order.id,
+            kind: command.dto.kind,
+            from: parcel.status,
+            to: 'ISSUE',
+            parcelVersion: updatedParcel.version,
+            orderStatus: statuses.nextOrderStatus,
+            orderVersion: statuses.orderVersion,
+            requestStatus: statuses.nextRequestStatus,
+            requestVersion: statuses.requestVersion,
+          },
+          traceId: command.traceId,
+        },
+        tx,
+      );
+
+      if (request.purchaserId !== null) {
+        await this.notifications.createMany(
+          [
+            {
+              userId: request.purchaserId,
+              dedupKey: `parcel.issue:${issue.id}:${updatedParcel.version}`,
+              type: 'parcel.issue',
+              text: `Проблема с посылкой №${parcel.number}: требуется урегулирование`,
+              path: `/orders/${order.id}`,
+            },
+          ],
+          tx,
+        );
+      }
+
+      return toParcelView(updatedParcel);
+    });
+  }
+}
+
+export class ResolveIssueCommand {
+  constructor(
+    public readonly actorId: string,
+    public readonly actorRole: Role,
+    public readonly traceId: string,
+    public readonly issueId: string,
+    public readonly dto: ResolveIssueDto,
+  ) {}
+}
+
+@CommandHandler(ResolveIssueCommand)
+export class ResolveIssueHandler implements ICommandHandler<ResolveIssueCommand, ParcelView> {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
+  ) {}
+
+  async execute(command: ResolveIssueCommand): Promise<ParcelView> {
+    assertRole(command.actorRole, ['PURCHASER']);
+    if (!isUuid(command.issueId)) {
+      throw new ApiError(404, 'NOT_FOUND');
+    }
+    if (command.dto.resolution.length === 0) {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'Опишите урегулирование проблемы', {
+        details: { fields: [{ field: 'resolution', reason: 'Описание обязательно' }] },
+      });
+    }
+    return runSerializableTransaction(this.prisma, async (tx) => {
+      const issueRef = await tx.issue.findUnique({
+        where: { id: command.issueId },
+        select: { parcelId: true },
+      });
+      if (issueRef === null) {
+        throw new ApiError(404, 'NOT_FOUND');
+      }
+      const { request, order, parcel } = await lockParcelContext(tx, issueRef.parcelId);
+      if (request.purchaserId !== command.actorId) {
+        throw new ApiError(404, 'NOT_FOUND');
+      }
+      assertRequestMutable(request);
+      const issueRows = await tx.$queryRaw<
+        { id: string; parcelId: string; resolvedAt: Date | null }[]
+      >`
+        SELECT id, "parcelId", "resolvedAt"
+        FROM "Issue"
+        WHERE id = ${command.issueId}::uuid
+        FOR UPDATE
+      `;
+      const issue = issueRows[0];
+      if (issue === undefined) {
+        throw new ApiError(404, 'NOT_FOUND');
+      }
+      if (issue.parcelId !== parcel.id) {
+        throw new ApiError(404, 'NOT_FOUND');
+      }
+      if (issue.resolvedAt !== null) {
+        throw new ApiError(409, 'INVALID_STATE', 'Проблема уже урегулирована');
+      }
+      if (parcel.status !== 'ISSUE') {
+        throw new ApiError(409, 'INVALID_STATE', 'Посылка не находится в статусе проблемы');
+      }
+      assertVersion(parcel.version, command.dto.version);
+
+      const resolvedAt = new Date();
+      await tx.issue.update({
+        where: { id: issue.id },
+        data: { resolvedAt, resolution: command.dto.resolution },
+      });
+      const updatedParcel = await tx.parcel.update({
+        where: { id: parcel.id },
+        data: { status: 'DELIVERED', version: { increment: 1 } },
+        select: PARCEL_SELECT,
+      });
+      const statuses = await recalculateStatuses(tx, request, order);
+
+      await this.audit.write(
+        {
+          actorId: command.actorId,
+          entity: 'Issue',
+          entityId: issue.id,
+          action: 'issue.resolved',
+          changes: {
+            parcelId: parcel.id,
+            orderId: order.id,
+            from: parcel.status,
+            to: 'DELIVERED',
+            parcelVersion: updatedParcel.version,
+            orderStatus: statuses.nextOrderStatus,
+            orderVersion: statuses.orderVersion,
+            requestStatus: statuses.nextRequestStatus,
+            requestVersion: statuses.requestVersion,
+          },
+          traceId: command.traceId,
+        },
+        tx,
+      );
+
+      await this.notifications.createMany(
+        [
+          {
+            userId: request.organizerId,
+            dedupKey: `issue.resolved:${issue.id}:${updatedParcel.version}`,
+            type: 'issue.resolved',
+            text: `Проблема с посылкой №${parcel.number} урегулирована`,
+            path: `/orders/${order.id}`,
+          },
+        ],
+        tx,
+      );
 
       return toParcelView(updatedParcel);
     });

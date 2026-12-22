@@ -14,6 +14,7 @@ import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiConflictResponse,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -27,11 +28,15 @@ import { ErrorResponseDto } from '../../common/dto/error-response.dto.js';
 import { resolveTraceId } from '../../common/filters/all-exceptions.filter.js';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.js';
 import {
+  AcceptParcelCommand,
   ClaimOrderCommand,
+  CreateIssueCommand,
+  DeliverParcelCommand,
   PackOrderCommand,
   PickupParcelCommand,
   ReadyOrderCommand,
   ReleaseOrderCommand,
+  ResolveIssueCommand,
   type ReadyOrderResult,
 } from './deliveries.commands.js';
 import {
@@ -46,6 +51,7 @@ import type { CourierOrderView, OrderView } from '../orders/orders.views.js';
 import { OrderResponseDto } from '../orders/dto/order.dto.js';
 import type { ParcelView } from './deliveries.views.js';
 import {
+  CreateIssueDto,
   DeliveryRouteResponseDto,
   FreeOrdersQueryDto,
   FreeOrdersResponseDto,
@@ -55,6 +61,7 @@ import {
   ParcelResponseDto,
   ReadyOrderDto,
   ReleaseOrderResponseDto,
+  ResolveIssueDto,
   VersionDto,
 } from './dto/delivery.dto.js';
 
@@ -267,6 +274,114 @@ export class DeliveriesController {
     const actor = requireActor(request, ['COURIER']);
     const data = await this.commandBus.execute<PickupParcelCommand, ParcelView>(
       new PickupParcelCommand(actor.id, actor.role, requestTraceId(request), id, dto),
+    );
+    return { data };
+  }
+
+  @Post('parcels/:id/deliver')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    operationId: 'parcelsDeliver',
+    summary: 'Отметить доставку посылки курьером (PICKED_UP → DELIVERED)',
+  })
+  @ApiOkResponse({ type: ParcelResponseDto, description: 'Посылка доставлена' })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Ошибка валидации' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Требуется вход' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Доступ только для COURIER' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Посылка не найдена' })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'VERSION_CONFLICT или INVALID_STATE',
+  })
+  async deliver(
+    @Param('id') id: string,
+    @Body() dto: VersionDto,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<{ data: ParcelView }> {
+    const actor = requireActor(request, ['COURIER']);
+    const data = await this.commandBus.execute<DeliverParcelCommand, ParcelView>(
+      new DeliverParcelCommand(actor.id, actor.role, requestTraceId(request), id, dto),
+    );
+    return { data };
+  }
+
+  @Post('parcels/:id/accept')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    operationId: 'parcelsAccept',
+    summary: 'Принять доставленную посылку (DELIVERED → ACCEPTED)',
+  })
+  @ApiOkResponse({ type: ParcelResponseDto, description: 'Посылка принята' })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Ошибка валидации' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Требуется вход' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Доступ только для ORGANIZER' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Посылка не найдена' })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'VERSION_CONFLICT или INVALID_STATE',
+  })
+  async accept(
+    @Param('id') id: string,
+    @Body() dto: VersionDto,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<{ data: ParcelView }> {
+    const actor = requireActor(request, ['ORGANIZER']);
+    const data = await this.commandBus.execute<AcceptParcelCommand, ParcelView>(
+      new AcceptParcelCommand(actor.id, actor.role, requestTraceId(request), id, dto),
+    );
+    return { data };
+  }
+
+  @Post('parcels/:id/issues')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    operationId: 'parcelsCreateIssue',
+    summary: 'Зарегистрировать проблему по доставленной посылке (DELIVERED → ISSUE)',
+  })
+  @ApiCreatedResponse({ type: ParcelResponseDto, description: 'Проблема зарегистрирована' })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Ошибка валидации' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Требуется вход' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Доступ только для ORGANIZER' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Посылка не найдена' })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'VERSION_CONFLICT, INVALID_STATE или открытая проблема уже есть',
+  })
+  async createIssue(
+    @Param('id') id: string,
+    @Body() dto: CreateIssueDto,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<{ data: ParcelView }> {
+    const actor = requireActor(request, ['ORGANIZER']);
+    const data = await this.commandBus.execute<CreateIssueCommand, ParcelView>(
+      new CreateIssueCommand(actor.id, actor.role, requestTraceId(request), id, dto),
+    );
+    return { data };
+  }
+
+  @Post('issues/:id/resolve')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    operationId: 'issuesResolve',
+    summary: 'Зафиксировать внешнее урегулирование проблемы (ISSUE → DELIVERED)',
+  })
+  @ApiOkResponse({ type: ParcelResponseDto, description: 'Проблема урегулирована' })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Ошибка валидации' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Требуется вход' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Доступ только для PURCHASER' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Проблема не найдена' })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'VERSION_CONFLICT или INVALID_STATE',
+  })
+  async resolveIssue(
+    @Param('id') id: string,
+    @Body() dto: ResolveIssueDto,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<{ data: ParcelView }> {
+    const actor = requireActor(request, ['PURCHASER']);
+    const data = await this.commandBus.execute<ResolveIssueCommand, ParcelView>(
+      new ResolveIssueCommand(actor.id, actor.role, requestTraceId(request), id, dto),
     );
     return { data };
   }

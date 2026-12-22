@@ -2,11 +2,15 @@ import { Module } from '@nestjs/common';
 import { AuditModule } from '../../infrastructure/audit/audit.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import {
+  AcceptParcelHandler,
   ClaimOrderHandler,
+  CreateIssueHandler,
+  DeliverParcelHandler,
   PackOrderHandler,
   PickupParcelHandler,
   ReadyOrderHandler,
   ReleaseOrderHandler,
+  ResolveIssueHandler,
 } from './deliveries.commands.js';
 import { DeliveriesController } from './deliveries.controller.js';
 import {
@@ -25,6 +29,10 @@ import {
     ClaimOrderHandler,
     ReleaseOrderHandler,
     PickupParcelHandler,
+    DeliverParcelHandler,
+    AcceptParcelHandler,
+    CreateIssueHandler,
+    ResolveIssueHandler,
     FreeOrdersHandler,
     GetOrderParcelsHandler,
     GetParcelHandler,

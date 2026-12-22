@@ -1,18 +1,20 @@
-import { Type } from 'class-transformer';
+import { Transform, Type, type TransformFnParams } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
+  IsEnum,
   IsInt,
   IsOptional,
   IsString,
   IsUUID,
   Matches,
   Max,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ParcelStatus } from '../../../generated/prisma/client.js';
+import { IssueKind, ParcelStatus } from '../../../generated/prisma/client.js';
 import { ListMetaDto } from '../../../common/dto/list-meta.dto.js';
 import { OrderDto } from '../../orders/dto/order.dto.js';
 
@@ -67,6 +69,41 @@ export class VersionDto {
   version!: number;
 }
 
+function trimString({ value }: TransformFnParams): unknown {
+  const raw: unknown = value;
+  return typeof raw === 'string' ? raw.trim() : raw;
+}
+
+export class CreateIssueDto {
+  @ApiProperty({ example: 2, description: 'Актуальная версия посылки' })
+  @IsInt({ message: 'Версия должна быть целым числом' })
+  @Min(1, { message: 'Версия должна быть не меньше 1' })
+  version!: number;
+
+  @ApiProperty({ enum: IssueKind, example: IssueKind.DAMAGED })
+  @IsEnum(IssueKind, { message: 'Недопустимый тип проблемы' })
+  kind!: IssueKind;
+
+  @ApiProperty({ example: 'Повреждена упаковка', maxLength: 1000 })
+  @Transform(trimString)
+  @IsString({ message: 'Комментарий должен быть строкой' })
+  @MaxLength(1000, { message: 'Комментарий не должен превышать 1000 символов' })
+  comment!: string;
+}
+
+export class ResolveIssueDto {
+  @ApiProperty({ example: 3, description: 'Актуальная версия посылки' })
+  @IsInt({ message: 'Версия должна быть целым числом' })
+  @Min(1, { message: 'Версия должна быть не меньше 1' })
+  version!: number;
+
+  @ApiProperty({ example: 'Поставщик заменил повреждённую позицию', maxLength: 1000 })
+  @Transform(trimString)
+  @IsString({ message: 'Описание урегулирования должно быть строкой' })
+  @MaxLength(1000, { message: 'Описание урегулирования не должно превышать 1000 символов' })
+  resolution!: string;
+}
+
 export class FreeOrdersQueryDto {
   @ApiPropertyOptional({ example: 'склад', maxLength: 100 })
   @IsOptional()
@@ -103,6 +140,32 @@ export class ParcelLineDto {
   quantity!: string;
 }
 
+export class IssueDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  parcelId!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  actorId!: string;
+
+  @ApiProperty({ enum: IssueKind, example: IssueKind.DAMAGED })
+  kind!: IssueKind;
+
+  @ApiProperty({ example: 'Повреждена упаковка' })
+  comment!: string;
+
+  @ApiProperty({ type: String, nullable: true, example: null })
+  resolution!: string | null;
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  createdAt!: Date;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  resolvedAt!: Date | null;
+}
+
 export class ParcelDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
@@ -128,8 +191,14 @@ export class ParcelDto {
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   acceptedAt!: Date | null;
 
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  acceptedById!: string | null;
+
   @ApiProperty({ type: () => [ParcelLineDto] })
   lines!: ParcelLineDto[];
+
+  @ApiProperty({ type: () => [IssueDto] })
+  issues!: IssueDto[];
 }
 
 export class OrderWithParcelsDto extends OrderDto {

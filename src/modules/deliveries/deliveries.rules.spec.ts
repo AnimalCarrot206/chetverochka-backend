@@ -1,6 +1,11 @@
 import { Prisma } from '../../generated/prisma/client.js';
 import { ApiError } from '../../common/errors/api-error.js';
-import { buildRouteStops, validateParcelAllocation } from './deliveries.rules.js';
+import {
+  buildRouteStops,
+  computeOrderStatusFromParcels,
+  computeRequestStatusFromOrders,
+  validateParcelAllocation,
+} from './deliveries.rules.js';
 
 const LINE_ID = 'fbd672de-fb6e-497b-8c37-0105527fc335';
 
@@ -58,6 +63,30 @@ describe('deliveries rules', () => {
       expect(error.getStatus()).toBe(422);
       expect((error.getResponse() as { code: string }).code).toBe('ALLOCATION_MISMATCH');
     }
+  });
+
+  it('T19: accepted + damaged parcels give PARTIAL and stay PARTIAL after issue resolution', () => {
+    expect(computeOrderStatusFromParcels(['ACCEPTED', 'ISSUE'])).toBe('DELIVERED');
+    expect(computeRequestStatusFromOrders([{ statuses: ['ACCEPTED', 'ISSUE'] }])).toBe('PARTIAL');
+    expect(computeRequestStatusFromOrders([{ statuses: ['ACCEPTED', 'DELIVERED'] }])).toBe(
+      'PARTIAL',
+    );
+  });
+
+  it('T20: accepted first order with unpacked second order does not complete the request', () => {
+    expect(computeRequestStatusFromOrders([{ statuses: ['ACCEPTED'] }, { statuses: [] }])).toBe(
+      'PARTIAL',
+    );
+  });
+
+  it('T21: all parcels of all orders accepted complete the request and the order', () => {
+    expect(
+      computeRequestStatusFromOrders([
+        { statuses: ['ACCEPTED', 'ACCEPTED'] },
+        { statuses: ['ACCEPTED'] },
+      ]),
+    ).toBe('COMPLETED');
+    expect(computeOrderStatusFromParcels(['ACCEPTED', 'ACCEPTED'])).toBe('ACCEPTED');
   });
 
   it('sorts route stops by deadline, order number and pickup before delivery', () => {
