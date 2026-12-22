@@ -7,6 +7,7 @@ import { ConfigModule } from './config/config.module.js';
 import { APP_ENV, type AppEnv } from './config/env.js';
 import { PrismaModule } from './infrastructure/prisma/prisma.module.js';
 import { StorageModule } from './infrastructure/storage/storage.module.js';
+import { AuthModule } from './modules/auth/auth.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 
 @Module({
@@ -42,6 +43,7 @@ import { HealthModule } from './modules/health/health.module.js';
     CqrsModule.forRoot(),
     PrismaModule,
     StorageModule,
+    AuthModule,
     HealthModule,
   ],
 })
