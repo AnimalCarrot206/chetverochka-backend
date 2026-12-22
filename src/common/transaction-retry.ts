@@ -20,6 +20,9 @@ function collectCodes(value: unknown, depth: number, result: string[]): void {
   collectCodes(record.meta, depth + 1, result);
 }
 
+const SERIALIZATION_PATTERN =
+  /could not serialize access|TransactionWriteConflict|40001|40P01|P2034/i;
+
 export function isSerializationFailure(error: unknown): boolean {
   if (
     error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -29,7 +32,13 @@ export function isSerializationFailure(error: unknown): boolean {
   }
   const codes: string[] = [];
   collectCodes(error, 0, codes);
-  return codes.some((code) => SERIALIZATION_CODES.has(code));
+  if (codes.some((code) => SERIALIZATION_CODES.has(code))) {
+    return true;
+  }
+  if (error instanceof Error && SERIALIZATION_PATTERN.test(error.message)) {
+    return true;
+  }
+  return false;
 }
 
 /**

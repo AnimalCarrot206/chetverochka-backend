@@ -6946,6 +6946,766 @@
         ]
       }
     },
+    "/api/orders/free": {
+      "get": {
+        "operationId": "ordersFreeList",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "example": "склад",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Свободные заказы",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreeOrdersResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Доступ только для COURIER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Очередь свободных готовых заказов (только курьер, без цен)",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/orders/{oid}/pack": {
+      "post": {
+        "operationId": "ordersPack",
+        "parameters": [
+          {
+            "name": "oid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PackOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Заказ в сборке",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Доступ только для SUPPLIER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Заказ не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "VERSION_CONFLICT или INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Начать сборку заказа (PAID → PACKING)",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/orders/{oid}/ready": {
+      "post": {
+        "operationId": "ordersReady",
+        "parameters": [
+          {
+            "name": "oid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadyOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Заказ готов к доставке",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderWithParcelsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Доступ только для SUPPLIER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Заказ не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "VERSION_CONFLICT или INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ALLOCATION_MISMATCH: разбивка не совпадает с заказом",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Завершить сборку: создать посылки и перевести заказ в READY",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/orders/{oid}/claim": {
+      "post": {
+        "operationId": "ordersClaim",
+        "parameters": [
+          {
+            "name": "oid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Заказ назначен курьеру",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Доступ только для COURIER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Заказ не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ALREADY_CLAIMED, INVALID_STATE или VERSION_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Атомарно взять свободный заказ курьеру",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/orders/{oid}/release": {
+      "post": {
+        "operationId": "ordersRelease",
+        "parameters": [
+          {
+            "name": "oid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Назначение снято",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseOrderResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Доступ только для COURIER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Заказ не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "VERSION_CONFLICT или INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Вернуть заказ в очередь (только до первого забора)",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/deliveries/route": {
+      "get": {
+        "operationId": "deliveriesRoute",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Упорядоченные точки маршрута",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryRouteResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Доступ только для COURIER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Маршрутный лист курьера",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/orders/{oid}/parcels": {
+      "get": {
+        "operationId": "ordersParcelsList",
+        "parameters": [
+          {
+            "name": "oid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Посылки заказа",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParcelListResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Роль не имеет доступа",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Заказ не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Посылки заказа",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/parcels/{id}": {
+      "get": {
+        "operationId": "parcelsGet",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Посылка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParcelResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Роль не имеет доступа",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Посылка не найдена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Карточка посылки",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
+    "/api/parcels/{id}/pickup": {
+      "post": {
+        "operationId": "parcelsPickup",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Посылка забрана",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParcelResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Доступ только для COURIER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Посылка не найдена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "VERSION_CONFLICT или INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Отметить забор посылки (PREPARED → PICKED_UP)",
+        "tags": [
+          "deliveries"
+        ]
+      }
+    },
     "/api/requests/{rid}/orders": {
       "post": {
         "operationId": "requestsOrdersCreate",
@@ -8333,7 +9093,7 @@
           "version": {
             "type": "number",
             "example": 1,
-            "description": "Актуальная версия пользователя"
+            "description": "Актуальная версия объекта"
           }
         },
         "required": [
@@ -10959,25 +11719,6 @@
           "reason"
         ]
       },
-      "CreateOrdersDto": {
-        "type": "object",
-        "properties": {
-          "version": {
-            "type": "number",
-            "example": 8,
-            "description": "Актуальная версия заявки"
-          },
-          "revisionNo": {
-            "type": "number",
-            "example": 1,
-            "description": "Номер утверждённой версии сметы"
-          }
-        },
-        "required": [
-          "version",
-          "revisionNo"
-        ]
-      },
       "OrderLineDto": {
         "type": "object",
         "properties": {
@@ -11105,6 +11846,431 @@
           "lines"
         ]
       },
+      "FreeOrdersResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ListMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "PackOrderDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 2,
+            "description": "Актуальная версия заказа"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "OrderResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/OrderDto"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "ParcelLineAllocationDto": {
+        "type": "object",
+        "properties": {
+          "orderLineId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Строка заказа"
+          },
+          "quantity": {
+            "type": "string",
+            "example": "2.000",
+            "description": "Количество в посылке (DECIMAL 12,3 строкой)"
+          }
+        },
+        "required": [
+          "orderLineId",
+          "quantity"
+        ]
+      },
+      "ParcelAllocationDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParcelLineAllocationDto"
+            }
+          }
+        },
+        "required": [
+          "lines"
+        ]
+      },
+      "ReadyOrderDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 3,
+            "description": "Актуальная версия заказа"
+          },
+          "parcels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParcelAllocationDto"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "parcels"
+        ]
+      },
+      "ParcelLineDto": {
+        "type": "object",
+        "properties": {
+          "orderLineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Стаканы"
+          },
+          "unitCode": {
+            "type": "string",
+            "example": "шт"
+          },
+          "quantity": {
+            "type": "string",
+            "example": "2.000"
+          }
+        },
+        "required": [
+          "orderLineId",
+          "name",
+          "unitCode",
+          "quantity"
+        ]
+      },
+      "ParcelDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PREPARED",
+              "PICKED_UP",
+              "DELIVERED",
+              "ISSUE",
+              "ACCEPTED"
+            ],
+            "example": "PREPARED"
+          },
+          "version": {
+            "type": "number",
+            "example": 1
+          },
+          "pickedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "deliveredAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "acceptedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParcelLineDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "orderId",
+          "number",
+          "status",
+          "version",
+          "pickedAt",
+          "deliveredAt",
+          "acceptedAt",
+          "lines"
+        ]
+      },
+      "OrderWithParcelsDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revisionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "supplierId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "courierId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "pickup": {
+            "type": "string",
+            "example": "Москва, склад 1"
+          },
+          "destination": {
+            "type": "string",
+            "example": "Москва, зал А"
+          },
+          "delivery": {
+            "type": "string",
+            "example": "100.00",
+            "description": "Не возвращается курьеру"
+          },
+          "total": {
+            "type": "string",
+            "example": "636.50",
+            "description": "Не возвращается курьеру"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "AWAITING_PAYMENT",
+              "PAID",
+              "PACKING",
+              "READY",
+              "IN_DELIVERY",
+              "DELIVERED",
+              "ACCEPTED"
+            ],
+            "example": "AWAITING_PAYMENT"
+          },
+          "version": {
+            "type": "number",
+            "example": 1
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Не возвращается курьеру"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderLineDto"
+            }
+          },
+          "parcels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParcelDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "revisionId",
+          "requestId",
+          "supplierId",
+          "courierId",
+          "pickup",
+          "destination",
+          "status",
+          "version",
+          "createdAt",
+          "lines",
+          "parcels"
+        ]
+      },
+      "OrderWithParcelsResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/OrderWithParcelsDto"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "ReleaseOrderResultDto": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      },
+      "ReleaseOrderResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ReleaseOrderResultDto"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "DeliveryStopDto": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parcelIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PICKUP",
+              "DELIVERY"
+            ],
+            "example": "PICKUP"
+          },
+          "address": {
+            "type": "string",
+            "example": "Москва, склад 1"
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "orderId",
+          "parcelIds",
+          "kind",
+          "address",
+          "deadline"
+        ]
+      },
+      "DeliveryRouteDto": {
+        "type": "object",
+        "properties": {
+          "stops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeliveryStopDto"
+            }
+          }
+        },
+        "required": [
+          "stops"
+        ]
+      },
+      "DeliveryRouteResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DeliveryRouteDto"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "ParcelListResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParcelDto"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "ParcelResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ParcelDto"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "CreateOrdersDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 8,
+            "description": "Актуальная версия заявки"
+          },
+          "revisionNo": {
+            "type": "number",
+            "example": 1,
+            "description": "Номер утверждённой версии сметы"
+          }
+        },
+        "required": [
+          "version",
+          "revisionNo"
+        ]
+      },
       "CreateOrdersResultDto": {
         "type": "object",
         "properties": {
@@ -11151,17 +12317,6 @@
         "required": [
           "data",
           "meta"
-        ]
-      },
-      "OrderResponseDto": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/OrderDto"
-          }
-        },
-        "required": [
-          "data"
         ]
       },
       "PayOrderDto": {

@@ -12,6 +12,7 @@ import { ApprovalsModule } from './modules/approvals/approvals.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { DashboardModule } from './modules/dashboard/dashboard.module.js';
+import { DeliveriesModule } from './modules/deliveries/deliveries.module.js';
 import { EventsModule } from './modules/events/events.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
@@ -66,6 +67,7 @@ import { UsersModule } from './modules/users/users.module.js';
     RequestsModule,
     OffersModule,
     ApprovalsModule,
+    DeliveriesModule,
     OrdersModule,
     PaymentsModule,
     HealthModule,
