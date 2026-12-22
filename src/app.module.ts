@@ -14,6 +14,7 @@ import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 import { EventsModule } from './modules/events/events.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
+import { RequestsModule } from './modules/requests/requests.module.js';
 import { SuppliersModule } from './modules/suppliers/suppliers.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
@@ -58,6 +59,7 @@ import { UsersModule } from './modules/users/users.module.js';
     EventsModule,
     CatalogModule,
     SuppliersModule,
+    RequestsModule,
     HealthModule,
   ],
 })
