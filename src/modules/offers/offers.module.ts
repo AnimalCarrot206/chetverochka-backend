@@ -12,6 +12,13 @@ import {
   ListRequestInvitationsHandler,
   ListSupplierInvitationsHandler,
 } from './offers.queries.js';
+import { SubmitReviewHandler } from './offers.review.commands.js';
+import {
+  CalculateEstimateHandler,
+  GetComparisonHandler,
+  GetRevisionHandler,
+  ListRevisionsHandler,
+} from './offers.review.queries.js';
 
 @Module({
   imports: [AuditModule, NotificationsModule],
@@ -23,6 +30,11 @@ import {
     ListRequestInvitationsHandler,
     ListSupplierInvitationsHandler,
     GetSupplierInvitationHandler,
+    GetComparisonHandler,
+    CalculateEstimateHandler,
+    SubmitReviewHandler,
+    ListRevisionsHandler,
+    GetRevisionHandler,
   ],
 })
 export class OffersModule {}

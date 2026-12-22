@@ -38,6 +38,16 @@ import {
   RespondInvitationDto,
 } from './dto/invitation.dto.js';
 import {
+  ComparisonResponseDto,
+  EstimateDto,
+  EstimateResponseDto,
+  RevisionListQueryDto,
+  RevisionListResponseDto,
+  RevisionResponseDto,
+  ReviewDto,
+  ReviewResponseDto,
+} from './dto/estimate.dto.js';
+import {
   CreateInvitationsCommand,
   DeclineInvitationCommand,
   RespondInvitationCommand,
@@ -49,6 +59,15 @@ import {
   ListSupplierInvitationsQuery,
   type InvitationListResult,
 } from './offers.queries.js';
+import type { ComparisonView, EstimateResult, RevisionView } from './offers.estimate.js';
+import { SubmitReviewCommand, type SubmitReviewResult } from './offers.review.commands.js';
+import {
+  CalculateEstimateQuery,
+  GetComparisonQuery,
+  GetRevisionQuery,
+  ListRevisionsQuery,
+  type RevisionListResult,
+} from './offers.review.queries.js';
 import type { InvitationView } from './offers.views.js';
 
 function requestTraceId(request: AuthenticatedRequest): string {
@@ -211,6 +230,132 @@ export class OffersController {
       .execute<DeclineInvitationCommand, InvitationView>(
         new DeclineInvitationCommand(actor.id, actor.role, requestTraceId(request), id, dto),
       )
+      .then((data) => ({ data }));
+  }
+
+  @Get('requests/:rid/comparison')
+  @ApiOperation({
+    operationId: 'requestsComparisonGet',
+    summary: 'Матрица сравнения предложений текущего раунда',
+  })
+  @ApiOkResponse({ type: ComparisonResponseDto, description: 'Сравнение предложений' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Требуется вход' })
+  @ApiForbiddenResponse({
+    type: ErrorResponseDto,
+    description: 'Доступ только для ORGANIZER и PURCHASER',
+  })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Заявка не найдена' })
+  comparison(
+    @Param('rid') rid: string,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<{ data: ComparisonView }> {
+    const actor = requireActor(request, ['ORGANIZER', 'PURCHASER']);
+    return this.queryBus
+      .execute<GetComparisonQuery, ComparisonView>(
+        new GetComparisonQuery(actor.id, actor.role, rid),
+      )
+      .then((data) => ({ data }));
+  }
+
+  @Post('requests/:rid/estimate')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    operationId: 'requestsEstimate',
+    summary: 'Рассчитать смету по выбранным предложениям без записи в БД',
+  })
+  @ApiOkResponse({ type: EstimateResponseDto, description: 'Расчёт сметы' })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Ошибка валидации' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Требуется вход' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Доступ только для PURCHASER' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Заявка не найдена' })
+  estimate(
+    @Param('rid') rid: string,
+    @Body() dto: EstimateDto,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<{ data: EstimateResult }> {
+    const actor = requireActor(request, ['PURCHASER']);
+    return this.queryBus
+      .execute<CalculateEstimateQuery, EstimateResult>(
+        new CalculateEstimateQuery(actor.id, actor.role, rid, dto.offerIds),
+      )
+      .then((data) => ({ data }));
+  }
+
+  @Post('requests/:rid/review')
+  @ApiOperation({
+    operationId: 'requestsReviewSubmit',
+    summary: 'Отправить смету на согласование и создать версию',
+  })
+  @ApiCreatedResponse({ type: ReviewResponseDto, description: 'Версия сметы создана' })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Ошибка валидации' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Требуется вход' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Доступ только для PURCHASER' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Заявка не найдена' })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'VERSION_CONFLICT или INVALID_STATE',
+  })
+  @ApiUnprocessableEntityResponse({
+    type: ErrorResponseDto,
+    description: 'INCOMPLETE_OFFERS — выбраны не все позиции',
+  })
+  review(
+    @Param('rid') rid: string,
+    @Body() dto: ReviewDto,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<{ data: SubmitReviewResult }> {
+    const actor = requireActor(request, ['PURCHASER']);
+    return this.commandBus
+      .execute<SubmitReviewCommand, SubmitReviewResult>(
+        new SubmitReviewCommand(actor.id, actor.role, requestTraceId(request), rid, dto),
+      )
+      .then((data) => ({ data }));
+  }
+
+  @Get('requests/:rid/revisions')
+  @ApiOperation({
+    operationId: 'requestsRevisionsList',
+    summary: 'История версий смет заявки',
+  })
+  @ApiOkResponse({ type: RevisionListResponseDto, description: 'Список версий смет' })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Ошибка валидации' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Требуется вход' })
+  @ApiForbiddenResponse({
+    type: ErrorResponseDto,
+    description: 'Доступ только для ORGANIZER и PURCHASER',
+  })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Заявка не найдена' })
+  revisions(
+    @Param('rid') rid: string,
+    @Query() query: RevisionListQueryDto,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<RevisionListResult> {
+    const actor = requireActor(request, ['ORGANIZER', 'PURCHASER']);
+    return this.queryBus.execute<ListRevisionsQuery, RevisionListResult>(
+      new ListRevisionsQuery(actor.id, actor.role, rid, query),
+    );
+  }
+
+  @Get('requests/:rid/revisions/:id')
+  @ApiOperation({
+    operationId: 'requestsRevisionsGet',
+    summary: 'Конкретная версия сметы заявки',
+  })
+  @ApiOkResponse({ type: RevisionResponseDto, description: 'Версия сметы' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Требуется вход' })
+  @ApiForbiddenResponse({
+    type: ErrorResponseDto,
+    description: 'Доступ только для ORGANIZER и PURCHASER',
+  })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Заявка или версия не найдена' })
+  revision(
+    @Param('rid') rid: string,
+    @Param('id') id: string,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<{ data: RevisionView }> {
+    const actor = requireActor(request, ['ORGANIZER', 'PURCHASER']);
+    return this.queryBus
+      .execute<GetRevisionQuery, RevisionView>(new GetRevisionQuery(actor.id, actor.role, rid, id))
       .then((data) => ({ data }));
   }
 }

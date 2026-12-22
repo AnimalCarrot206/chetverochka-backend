@@ -6227,6 +6227,437 @@
         ]
       }
     },
+    "/api/requests/{rid}/comparison": {
+      "get": {
+        "operationId": "requestsComparisonGet",
+        "parameters": [
+          {
+            "name": "rid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Сравнение предложений",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Доступ только для ORGANIZER и PURCHASER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Заявка не найдена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Матрица сравнения предложений текущего раунда",
+        "tags": [
+          "offers"
+        ]
+      }
+    },
+    "/api/requests/{rid}/estimate": {
+      "post": {
+        "operationId": "requestsEstimate",
+        "parameters": [
+          {
+            "name": "rid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EstimateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Расчёт сметы",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Доступ только для PURCHASER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Заявка не найдена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Рассчитать смету по выбранным предложениям без записи в БД",
+        "tags": [
+          "offers"
+        ]
+      }
+    },
+    "/api/requests/{rid}/review": {
+      "post": {
+        "operationId": "requestsReviewSubmit",
+        "parameters": [
+          {
+            "name": "rid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Версия сметы создана",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Доступ только для PURCHASER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Заявка не найдена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "VERSION_CONFLICT или INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INCOMPLETE_OFFERS — выбраны не все позиции",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Отправить смету на согласование и создать версию",
+        "tags": [
+          "offers"
+        ]
+      }
+    },
+    "/api/requests/{rid}/revisions": {
+      "get": {
+        "operationId": "requestsRevisionsList",
+        "parameters": [
+          {
+            "name": "rid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Список версий смет",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionListResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Доступ только для ORGANIZER и PURCHASER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Заявка не найдена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "История версий смет заявки",
+        "tags": [
+          "offers"
+        ]
+      }
+    },
+    "/api/requests/{rid}/revisions/{id}": {
+      "get": {
+        "operationId": "requestsRevisionsGet",
+        "parameters": [
+          {
+            "name": "rid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Версия сметы",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisionResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Доступ только для ORGANIZER и PURCHASER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Заявка или версия не найдена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Конкретная версия сметы заявки",
+        "tags": [
+          "offers"
+        ]
+      }
+    },
     "/api/health/live": {
       "get": {
         "operationId": "healthLive",
@@ -9193,6 +9624,548 @@
         },
         "required": [
           "version"
+        ]
+      },
+      "ComparisonOfferDto": {
+        "type": "object",
+        "properties": {
+          "offerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "supplierId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Поставщик А"
+          },
+          "price": {
+            "type": "string",
+            "example": "125.50"
+          },
+          "subtotal": {
+            "type": "string",
+            "example": "376.50"
+          },
+          "delivery": {
+            "type": "string",
+            "example": "100.00"
+          },
+          "supplyAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "terms": {
+            "type": "string",
+            "nullable": true
+          },
+          "isMin": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "offerId",
+          "supplierId",
+          "name",
+          "price",
+          "subtotal",
+          "delivery",
+          "supplyAt",
+          "terms",
+          "isMin"
+        ]
+      },
+      "ComparisonItemDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Стаканы"
+          },
+          "details": {
+            "type": "string",
+            "nullable": true
+          },
+          "unitCode": {
+            "type": "string",
+            "example": "шт"
+          },
+          "quantity": {
+            "type": "string",
+            "example": "3.000"
+          },
+          "minPrice": {
+            "type": "string",
+            "example": "125.50",
+            "nullable": true
+          },
+          "offers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComparisonOfferDto"
+            }
+          }
+        },
+        "required": [
+          "itemId",
+          "name",
+          "details",
+          "unitCode",
+          "quantity",
+          "minPrice",
+          "offers"
+        ]
+      },
+      "ComparisonDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number",
+            "example": 6
+          },
+          "round": {
+            "type": "number",
+            "example": 1
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "budgetLimit": {
+            "type": "string",
+            "example": "1000.00"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComparisonItemDto"
+            }
+          }
+        },
+        "required": [
+          "requestId",
+          "version",
+          "round",
+          "deadline",
+          "budgetLimit",
+          "items"
+        ]
+      },
+      "ComparisonResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ComparisonDto"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "EstimateDto": {
+        "type": "object",
+        "properties": {
+          "offerIds": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "offerIds"
+        ]
+      },
+      "SnapshotLineDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Стаканы"
+          },
+          "details": {
+            "type": "string",
+            "nullable": true
+          },
+          "unitCode": {
+            "type": "string",
+            "example": "шт"
+          },
+          "quantity": {
+            "type": "string",
+            "example": "3.000"
+          },
+          "price": {
+            "type": "string",
+            "example": "125.50"
+          },
+          "subtotal": {
+            "type": "string",
+            "example": "376.50"
+          }
+        },
+        "required": [
+          "itemId",
+          "offerId",
+          "name",
+          "details",
+          "unitCode",
+          "quantity",
+          "price",
+          "subtotal"
+        ]
+      },
+      "SnapshotGroupDto": {
+        "type": "object",
+        "properties": {
+          "supplierId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "supplierName": {
+            "type": "string",
+            "example": "Поставщик А"
+          },
+          "pickup": {
+            "type": "string",
+            "example": "Москва, склад 1"
+          },
+          "delivery": {
+            "type": "string",
+            "example": "100.00"
+          },
+          "supplyAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "terms": {
+            "type": "string",
+            "nullable": true
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SnapshotLineDto"
+            }
+          },
+          "total": {
+            "type": "string",
+            "example": "636.50"
+          }
+        },
+        "required": [
+          "supplierId",
+          "supplierName",
+          "pickup",
+          "delivery",
+          "supplyAt",
+          "terms",
+          "lines",
+          "total"
+        ]
+      },
+      "SnapshotDto": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "round": {
+            "type": "number",
+            "example": 1
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "budgetLimit": {
+            "type": "string",
+            "example": "1000.00"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SnapshotGroupDto"
+            }
+          },
+          "total": {
+            "type": "string",
+            "example": "936.50"
+          }
+        },
+        "required": [
+          "requestId",
+          "round",
+          "deadline",
+          "budgetLimit",
+          "groups",
+          "total"
+        ]
+      },
+      "EstimateResultDto": {
+        "type": "object",
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotDto"
+          },
+          "total": {
+            "type": "string",
+            "example": "936.50"
+          },
+          "requestLimit": {
+            "type": "string",
+            "example": "1000.00"
+          },
+          "requestRemaining": {
+            "type": "string",
+            "example": "63.50"
+          },
+          "requestExceeded": {
+            "type": "boolean",
+            "example": false
+          },
+          "eventLimit": {
+            "type": "string",
+            "example": "1000.00"
+          },
+          "eventCommitted": {
+            "type": "string",
+            "example": "0.00"
+          },
+          "eventRequired": {
+            "type": "string",
+            "example": "936.50"
+          },
+          "eventRemaining": {
+            "type": "string",
+            "example": "63.50"
+          },
+          "remaining": {
+            "type": "string",
+            "example": "63.50"
+          },
+          "eventExceeded": {
+            "type": "boolean",
+            "example": false
+          },
+          "complete": {
+            "type": "boolean",
+            "example": true
+          },
+          "missingItemIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "snapshot",
+          "total",
+          "requestLimit",
+          "requestRemaining",
+          "requestExceeded",
+          "eventLimit",
+          "eventCommitted",
+          "eventRequired",
+          "eventRemaining",
+          "remaining",
+          "eventExceeded",
+          "complete",
+          "missingItemIds"
+        ]
+      },
+      "EstimateResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EstimateResultDto"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "ReviewDto": {
+        "type": "object",
+        "properties": {
+          "offerIds": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "version": {
+            "type": "number",
+            "example": 6,
+            "description": "Актуальная версия заявки"
+          }
+        },
+        "required": [
+          "offerIds",
+          "version"
+        ]
+      },
+      "RevisionDecisionDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REJECT",
+              "REOPEN"
+            ],
+            "example": "APPROVE"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "kind",
+          "actorId",
+          "reason",
+          "createdAt"
+        ]
+      },
+      "RevisionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "number",
+            "example": 1
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotDto"
+          },
+          "total": {
+            "type": "string",
+            "example": "936.50"
+          },
+          "authorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevisionDecisionDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "requestId",
+          "number",
+          "snapshot",
+          "total",
+          "authorId",
+          "createdAt",
+          "decisions"
+        ]
+      },
+      "ReviewResultDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "$ref": "#/components/schemas/RevisionDto"
+          },
+          "request": {
+            "$ref": "#/components/schemas/RequestCardDto"
+          }
+        },
+        "required": [
+          "revision",
+          "request"
+        ]
+      },
+      "ReviewResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ReviewResultDto"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "RevisionListResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevisionDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ListMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "RevisionResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RevisionDto"
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "HealthStatusDto": {
