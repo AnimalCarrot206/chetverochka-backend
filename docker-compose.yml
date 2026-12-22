@@ -1,9 +1,15 @@
 name: chetverochka
 
+x-postgres-credentials: &postgres-credentials
+  POSTGRES_DB: ${POSTGRES_DB:-chetverochka}
+  POSTGRES_USER: ${POSTGRES_USER:-chetverochka}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required in .env}
+
 x-app-environment: &app-environment
   NODE_ENV: ${NODE_ENV:-development}
   APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8080}
   PORT: '3000'
+  # Единый источник правды: те же POSTGRES_*, что и у сервиса postgres, хост postgres:5432.
   DATABASE_URL: postgresql://${POSTGRES_USER:-chetverochka}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required in .env}@postgres:5432/${POSTGRES_DB:-chetverochka}?schema=public
   JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?JWT_ACCESS_SECRET is required in .env}
   JWT_ISSUER: ${JWT_ISSUER:-chetverochka-local}
@@ -23,10 +29,7 @@ x-app-environment: &app-environment
 services:
   postgres:
     image: postgres:17-alpine
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:-chetverochka}
-      POSTGRES_USER: ${POSTGRES_USER:-chetverochka}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required in .env}
+    environment: *postgres-credentials
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
