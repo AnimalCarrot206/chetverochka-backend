@@ -4,6 +4,7 @@ export type MailKind =
   | 'admin-invite'
   | 'approved'
   | 'rejected'
+  | 'blocked'
   | 'admin-privileged-verified';
 
 export interface MailMessage {
@@ -119,6 +120,22 @@ export function buildRegistrationRejectedMail(params: {
   return {
     to: params.to,
     subject: `Регистрация отклонена — ${APP_NAME}`,
+    text: textParagraphs([greeting, body, reason]),
+    html: htmlParagraphs([greeting, body, reason]),
+  };
+}
+
+export function buildAccountBlockedMail(params: {
+  to: string;
+  fullName: string;
+  reason: string;
+}): MailMessage {
+  const greeting = `Здравствуйте, ${params.fullName}!`;
+  const body = `Доступ к вашей учётной записи в приложении «${APP_NAME}» заблокирован администратором.`;
+  const reason = `Причина: ${params.reason}`;
+  return {
+    to: params.to,
+    subject: `Доступ к учётной записи заблокирован — ${APP_NAME}`,
     text: textParagraphs([greeting, body, reason]),
     html: htmlParagraphs([greeting, body, reason]),
   };

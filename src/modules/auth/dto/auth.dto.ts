@@ -77,3 +77,39 @@ export class ResendDto {
   @MaxLength(254)
   email!: string;
 }
+
+export class LoginDto {
+  @ApiProperty({ example: 'organizer@example.com', maxLength: 254 })
+  @Transform(trimString)
+  @IsEmail({}, { message: 'Некорректный адрес электронной почты' })
+  @MaxLength(254)
+  email!: string;
+
+  @ApiProperty({ example: 'Correct-Horse-Battery-1', maxLength: 1024 })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(1024)
+  password!: string;
+}
+
+export class ForgotPasswordDto {
+  @ApiProperty({ example: 'organizer@example.com', maxLength: 254 })
+  @Transform(trimString)
+  @IsEmail({}, { message: 'Некорректный адрес электронной почты' })
+  @MaxLength(254)
+  email!: string;
+}
+
+export class ResetPasswordDto {
+  @ApiProperty({ example: 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0U1v', maxLength: 1024 })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(1024)
+  token!: string;
+
+  @ApiProperty({ example: 'Correct-Horse-Battery-1', minLength: 12, maxLength: 128 })
+  @IsString()
+  @MinLength(12, { message: 'Пароль должен содержать не менее 12 символов' })
+  @MaxLength(128, { message: 'Пароль должен содержать не более 128 символов' })
+  newPassword!: string;
+}

@@ -7,11 +7,13 @@ import {
 } from '@nestjs/swagger';
 import { ApiError } from '../../common/errors/api-error.js';
 import { ErrorResponseDto } from '../../common/dto/error-response.dto.js';
+import { Public } from '../../common/decorators/public.decorator.js';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 import { StorageService } from '../../infrastructure/storage/storage.service.js';
 import { HealthResponseDto } from './dto/health.dto.js';
 
 @ApiTags('health')
+@Public()
 @Controller('health')
 export class HealthController {
   constructor(

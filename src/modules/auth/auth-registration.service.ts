@@ -192,8 +192,7 @@ export class AuthRegistrationService {
         throw new ApiError(400, 'VALIDATION_ERROR');
       }
 
-      const nextStatus: 'ACTIVE' | 'PENDING' =
-        user.role === 'ORGANIZER' ? 'ACTIVE' : 'PENDING';
+      const nextStatus: 'ACTIVE' | 'PENDING' = user.role === 'ORGANIZER' ? 'ACTIVE' : 'PENDING';
       const updated = await tx.user.update({
         where: { id: user.id },
         data: {

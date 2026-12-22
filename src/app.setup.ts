@@ -1,5 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule, type OpenAPIObject } from '@nestjs/swagger';
+import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 import { createValidationPipe } from './common/pipes/validation.pipe.js';
@@ -34,6 +35,7 @@ export function createOpenApiDocument(app: NestExpressApplication): OpenAPIObjec
 export function configureApp(app: NestExpressApplication): void {
   const env = app.get<AppEnv>(APP_ENV);
   app.set('trust proxy', 1);
+  app.use(cookieParser());
 
   app.use(
     helmet({

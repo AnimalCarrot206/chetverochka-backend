@@ -3,6 +3,7 @@ import type { SendMailOptions } from 'nodemailer';
 import { APP_ENV, type AppEnv } from '../../config/env.js';
 import { describeMailFailure } from './mail-error.js';
 import {
+  buildAccountBlockedMail,
   buildAdminInviteMail,
   buildAdminPrivilegedVerifiedMail,
   buildPasswordResetMail,
@@ -27,6 +28,12 @@ export interface VerificationMailParams {
 }
 
 export interface RegistrationRejectedMailParams {
+  to: string;
+  fullName: string;
+  reason: string;
+}
+
+export interface AccountBlockedMailParams {
   to: string;
   fullName: string;
   reason: string;
@@ -84,13 +91,12 @@ export class MailerService {
     return this.deliver('rejected', buildRegistrationRejectedMail(params));
   }
 
-  sendAdminPrivilegedVerifiedEmail(
-    params: AdminPrivilegedVerifiedMailParams,
-  ): Promise<boolean> {
-    return this.deliver(
-      'admin-privileged-verified',
-      buildAdminPrivilegedVerifiedMail(params),
-    );
+  sendAccountBlockedEmail(params: AccountBlockedMailParams): Promise<boolean> {
+    return this.deliver('blocked', buildAccountBlockedMail(params));
+  }
+
+  sendAdminPrivilegedVerifiedEmail(params: AdminPrivilegedVerifiedMailParams): Promise<boolean> {
+    return this.deliver('admin-privileged-verified', buildAdminPrivilegedVerifiedMail(params));
   }
 
   private async deliver(kind: MailKind, message: MailMessage): Promise<boolean> {
