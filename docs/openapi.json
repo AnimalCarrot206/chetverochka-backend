@@ -7156,7 +7156,7 @@
             }
           },
           "403": {
-            "description": "Доступ только для ORGANIZER, PURCHASER и SUPPLIER",
+            "description": "Доступ только для ORGANIZER, PURCHASER, SUPPLIER и COURIER",
             "content": {
               "application/json": {
                 "schema": {
@@ -7184,6 +7184,187 @@
         "summary": "Список доступных заказов",
         "tags": [
           "orders"
+        ]
+      }
+    },
+    "/api/orders/{oid}": {
+      "get": {
+        "operationId": "ordersGet",
+        "parameters": [
+          {
+            "name": "oid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Заказ (курьеру — без цен)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Доступ только для ORGANIZER, PURCHASER, SUPPLIER и COURIER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Заказ не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Карточка заказа по роли пользователя",
+        "tags": [
+          "orders"
+        ]
+      }
+    },
+    "/api/orders/{oid}/pay": {
+      "post": {
+        "operationId": "ordersPay",
+        "parameters": [
+          {
+            "name": "oid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Случайный UUID запроса оплаты",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Платёж создан или возвращён повторно",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayOrderResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации или лишние поля",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Доступ только для ORGANIZER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Заказ не найден или чужой",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PAYMENT_EXISTS, VERSION_CONFLICT или INVALID_STATE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Учебная оплата заказа (только version и Idempotency-Key)",
+        "tags": [
+          "payments"
         ]
       }
     },
@@ -10818,20 +10999,20 @@
           },
           "price": {
             "type": "string",
-            "example": "125.50"
+            "example": "125.50",
+            "description": "Не возвращается курьеру"
           },
           "subtotal": {
             "type": "string",
-            "example": "376.50"
+            "example": "376.50",
+            "description": "Не возвращается курьеру"
           }
         },
         "required": [
           "id",
           "name",
           "unitCode",
-          "quantity",
-          "price",
-          "subtotal"
+          "quantity"
         ]
       },
       "OrderDto": {
@@ -10868,11 +11049,13 @@
           },
           "delivery": {
             "type": "string",
-            "example": "100.00"
+            "example": "100.00",
+            "description": "Не возвращается курьеру"
           },
           "total": {
             "type": "string",
-            "example": "636.50"
+            "example": "636.50",
+            "description": "Не возвращается курьеру"
           },
           "status": {
             "type": "string",
@@ -10894,7 +11077,8 @@
           "paidAt": {
             "type": "string",
             "format": "date-time",
-            "nullable": true
+            "nullable": true,
+            "description": "Не возвращается курьеру"
           },
           "createdAt": {
             "type": "string",
@@ -10915,11 +11099,8 @@
           "courierId",
           "pickup",
           "destination",
-          "delivery",
-          "total",
           "status",
           "version",
-          "paidAt",
           "createdAt",
           "lines"
         ]
@@ -10970,6 +11151,101 @@
         "required": [
           "data",
           "meta"
+        ]
+      },
+      "OrderResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/OrderDto"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "PayOrderDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 1,
+            "description": "Актуальная версия заказа"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "PaymentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "string",
+            "example": "636.50"
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "SIMULATED"
+            ],
+            "example": "SIMULATED"
+          }
+        },
+        "required": [
+          "id",
+          "orderId",
+          "amount",
+          "paidAt",
+          "mode"
+        ]
+      },
+      "PayOrderResultDto": {
+        "type": "object",
+        "properties": {
+          "payment": {
+            "$ref": "#/components/schemas/PaymentDto"
+          },
+          "orderStatus": {
+            "type": "string",
+            "enum": [
+              "AWAITING_PAYMENT",
+              "PAID",
+              "PACKING",
+              "READY",
+              "IN_DELIVERY",
+              "DELIVERED",
+              "ACCEPTED"
+            ],
+            "example": "PAID"
+          }
+        },
+        "required": [
+          "payment",
+          "orderStatus"
+        ]
+      },
+      "PayOrderResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PayOrderResultDto"
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "HealthStatusDto": {

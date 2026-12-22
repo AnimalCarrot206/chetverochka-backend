@@ -6,12 +6,20 @@ import { listMeta, type ListMeta } from '../../common/pagination.js';
 import { validationError } from '../../common/validation.js';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 import type { OrdersQueryDto } from './dto/order.dto.js';
-import { ORDER_SELECT, toOrderView, type OrderView } from './orders.views.js';
+import {
+  ORDER_SELECT,
+  toCourierOrderView,
+  toOrderView,
+  type CourierOrderView,
+  type OrderView,
+} from './orders.views.js';
 
-const ORDER_LIST_ROLES: readonly Role[] = ['ORGANIZER', 'PURCHASER', 'SUPPLIER'];
+const ORDER_LIST_ROLES: readonly Role[] = ['ORGANIZER', 'PURCHASER', 'SUPPLIER', 'COURIER'];
+
+export type OrderProjection = OrderView | CourierOrderView;
 
 export interface OrderListResult {
-  data: OrderView[];
+  data: OrderProjection[];
   meta: ListMeta;
 }
 
@@ -74,6 +82,12 @@ export class ListOrdersHandler implements IQueryHandler<ListOrdersQuery, OrderLi
           ...(params.requestId === undefined ? {} : { requestId: params.requestId }),
           request: { deletedAt: null, event: { deletedAt: null } },
         };
+      } else if (actorRole === 'COURIER') {
+        where.courierId = actorId;
+        where.revision = {
+          ...(params.requestId === undefined ? {} : { requestId: params.requestId }),
+          request: { deletedAt: null, event: { deletedAt: null } },
+        };
       } else {
         const requestWhere: Prisma.PurchaseRequestWhereInput = {
           deletedAt: null,
@@ -109,9 +123,65 @@ export class ListOrdersHandler implements IQueryHandler<ListOrdersQuery, OrderLi
         tx.purchaseOrder.count({ where }),
       ]);
       return {
-        data: rows.map(toOrderView),
+        data: rows.map((row) =>
+          actorRole === 'COURIER' ? toCourierOrderView(row) : toOrderView(row),
+        ),
         meta: listMeta(page, pageSize, total),
       };
     });
+  }
+}
+
+export class GetOrderQuery {
+  constructor(
+    public readonly actorId: string,
+    public readonly actorRole: Role,
+    public readonly orderId: string,
+  ) {}
+}
+
+@QueryHandler(GetOrderQuery)
+export class GetOrderHandler implements IQueryHandler<GetOrderQuery, OrderView | CourierOrderView> {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async execute(query: GetOrderQuery): Promise<OrderView | CourierOrderView> {
+    assertRole(query.actorRole, ORDER_LIST_ROLES);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(query.orderId)) {
+      throw new ApiError(404, 'NOT_FOUND');
+    }
+    const { actorId, actorRole } = query;
+    const where: Prisma.PurchaseOrderWhereInput = {
+      id: query.orderId,
+      revision: {
+        request: {
+          deletedAt: null,
+          event: { deletedAt: null },
+        },
+      },
+    };
+    if (actorRole === 'ORGANIZER') {
+      where.revision = {
+        request: {
+          deletedAt: null,
+          event: { organizerId: actorId, deletedAt: null },
+        },
+      };
+    } else if (actorRole === 'PURCHASER') {
+      where.revision = {
+        request: { purchaserId: actorId, deletedAt: null, event: { deletedAt: null } },
+      };
+    } else if (actorRole === 'SUPPLIER') {
+      where.supplier = { userId: actorId };
+    } else {
+      where.courierId = actorId;
+    }
+    const row = await this.prisma.purchaseOrder.findFirst({
+      where,
+      select: ORDER_SELECT,
+    });
+    if (row === null) {
+      throw new ApiError(404, 'NOT_FOUND');
+    }
+    return actorRole === 'COURIER' ? toCourierOrderView(row) : toOrderView(row);
   }
 }

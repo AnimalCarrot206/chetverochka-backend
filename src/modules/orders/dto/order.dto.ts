@@ -66,11 +66,11 @@ export class OrderLineDto {
   @ApiProperty({ example: '3.000' })
   quantity!: string;
 
-  @ApiProperty({ example: '125.50' })
-  price!: string;
+  @ApiPropertyOptional({ example: '125.50', description: 'Не возвращается курьеру' })
+  price?: string;
 
-  @ApiProperty({ example: '376.50' })
-  subtotal!: string;
+  @ApiPropertyOptional({ example: '376.50', description: 'Не возвращается курьеру' })
+  subtotal?: string;
 }
 
 export class OrderDto {
@@ -95,11 +95,11 @@ export class OrderDto {
   @ApiProperty({ example: 'Москва, зал А' })
   destination!: string;
 
-  @ApiProperty({ example: '100.00' })
-  delivery!: string;
+  @ApiPropertyOptional({ example: '100.00', description: 'Не возвращается курьеру' })
+  delivery?: string;
 
-  @ApiProperty({ example: '636.50' })
-  total!: string;
+  @ApiPropertyOptional({ example: '636.50', description: 'Не возвращается курьеру' })
+  total?: string;
 
   @ApiProperty({ enum: OrderStatus, example: OrderStatus.AWAITING_PAYMENT })
   status!: OrderStatus;
@@ -107,8 +107,13 @@ export class OrderDto {
   @ApiProperty({ example: 1 })
   version!: number;
 
-  @ApiProperty({ type: String, format: 'date-time', nullable: true })
-  paidAt!: Date | null;
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description: 'Не возвращается курьеру',
+  })
+  paidAt?: Date | null;
 
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt!: Date;
@@ -136,4 +141,9 @@ export class OrderListResponseDto {
 
   @ApiProperty({ type: () => ListMetaDto })
   meta!: ListMetaDto;
+}
+
+export class OrderResponseDto {
+  @ApiProperty({ type: () => OrderDto })
+  data!: OrderDto;
 }

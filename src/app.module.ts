@@ -17,6 +17,7 @@ import { HealthModule } from './modules/health/health.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { OffersModule } from './modules/offers/offers.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
+import { PaymentsModule } from './modules/payments/payments.module.js';
 import { RequestsModule } from './modules/requests/requests.module.js';
 import { SuppliersModule } from './modules/suppliers/suppliers.module.js';
 import { UsersModule } from './modules/users/users.module.js';
@@ -66,6 +67,7 @@ import { UsersModule } from './modules/users/users.module.js';
     OffersModule,
     ApprovalsModule,
     OrdersModule,
+    PaymentsModule,
     HealthModule,
   ],
 })

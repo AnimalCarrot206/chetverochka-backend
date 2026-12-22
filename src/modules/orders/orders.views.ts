@@ -55,6 +55,49 @@ export interface OrderView {
   lines: OrderLineView[];
 }
 
+export interface CourierOrderLineView {
+  id: string;
+  name: string;
+  unitCode: string;
+  quantity: string;
+}
+
+export interface CourierOrderView {
+  id: string;
+  revisionId: string;
+  requestId: string;
+  supplierId: string;
+  courierId: string | null;
+  pickup: string;
+  destination: string;
+  status: OrderStatus;
+  version: number;
+  createdAt: Date;
+  lines: CourierOrderLineView[];
+}
+
+/** Проекция для курьера: строго без цен, сумм, доставки и коммерческих условий. */
+export function toCourierOrderView(row: OrderRow): CourierOrderView {
+  return {
+    id: row.id,
+    revisionId: row.revisionId,
+    requestId: row.revision.requestId,
+    supplierId: row.supplierId,
+    courierId: row.courierId,
+    pickup: row.pickup,
+    destination: row.destination,
+    status: row.status,
+    version: row.version,
+    createdAt: row.createdAt,
+    lines: row.lines.map((line) => ({
+      id: line.id,
+      name: line.name,
+      unitCode: line.unitCode,
+      quantity: line.quantity.toFixed(3),
+    })),
+  };
+}
+
 export function toOrderView(row: OrderRow): OrderView {
   return {
     id: row.id,

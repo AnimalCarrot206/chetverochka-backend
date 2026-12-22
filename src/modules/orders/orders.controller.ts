@@ -32,10 +32,16 @@ import {
   CreateOrdersDto,
   CreateOrdersResponseDto,
   OrderListResponseDto,
+  OrderResponseDto,
   OrdersQueryDto,
 } from './dto/order.dto.js';
 import { CreateOrdersCommand, type CreateOrdersResult } from './orders.commands.js';
-import { ListOrdersQuery, type OrderListResult } from './orders.queries.js';
+import {
+  GetOrderQuery,
+  ListOrdersQuery,
+  type OrderListResult,
+  type OrderProjection,
+} from './orders.queries.js';
 import type { OrderView } from './orders.views.js';
 
 function requestTraceId(request: AuthenticatedRequest): string {
@@ -91,16 +97,37 @@ export class OrdersController {
   @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Требуется вход' })
   @ApiForbiddenResponse({
     type: ErrorResponseDto,
-    description: 'Доступ только для ORGANIZER, PURCHASER и SUPPLIER',
+    description: 'Доступ только для ORGANIZER, PURCHASER, SUPPLIER и COURIER',
   })
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Профиль поставщика не найден' })
   list(
     @Query() query: OrdersQueryDto,
     @Req() request: AuthenticatedRequest,
   ): Promise<OrderListResult> {
-    const actor = requireActor(request, ['ORGANIZER', 'PURCHASER', 'SUPPLIER']);
+    const actor = requireActor(request, ['ORGANIZER', 'PURCHASER', 'SUPPLIER', 'COURIER']);
     return this.queryBus.execute<ListOrdersQuery, OrderListResult>(
       new ListOrdersQuery(actor.id, actor.role, query),
     );
+  }
+
+  @Get('orders/:oid')
+  @ApiOperation({ operationId: 'ordersGet', summary: 'Карточка заказа по роли пользователя' })
+  @ApiOkResponse({ type: OrderResponseDto, description: 'Заказ (курьеру — без цен)' })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Ошибка валидации' })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Требуется вход' })
+  @ApiForbiddenResponse({
+    type: ErrorResponseDto,
+    description: 'Доступ только для ORGANIZER, PURCHASER, SUPPLIER и COURIER',
+  })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Заказ не найден' })
+  async get(
+    @Param('oid') oid: string,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<{ data: OrderProjection }> {
+    const actor = requireActor(request, ['ORGANIZER', 'PURCHASER', 'SUPPLIER', 'COURIER']);
+    const data = await this.queryBus.execute<GetOrderQuery, OrderProjection>(
+      new GetOrderQuery(actor.id, actor.role, oid),
+    );
+    return { data };
   }
 }
