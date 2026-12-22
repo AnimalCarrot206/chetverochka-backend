@@ -1,0 +1,48 @@
+import { Module } from '@nestjs/common';
+import { CqrsModule } from '@nestjs/cqrs';
+import { randomUUID } from 'node:crypto';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { LoggerModule } from 'nestjs-pino';
+import { ConfigModule } from './config/config.module.js';
+import { APP_ENV, type AppEnv } from './config/env.js';
+import { PrismaModule } from './infrastructure/prisma/prisma.module.js';
+import { StorageModule } from './infrastructure/storage/storage.module.js';
+import { HealthModule } from './modules/health/health.module.js';
+
+@Module({
+  imports: [
+    ConfigModule,
+    LoggerModule.forRootAsync({
+      inject: [APP_ENV],
+      useFactory: (env: AppEnv) => ({
+        pinoHttp: {
+          level: env.logLevel,
+          genReqId: (req: IncomingMessage, res: ServerResponse) => {
+            const header = req.headers['x-request-id'];
+            const candidate = Array.isArray(header) ? header[0] : header;
+            const id =
+              typeof candidate === 'string' && /^[A-Za-z0-9._-]{1,64}$/.test(candidate)
+                ? candidate
+                : randomUUID();
+            res.setHeader('X-Request-Id', id);
+            return id;
+          },
+          redact: {
+            paths: [
+              'req.headers.authorization',
+              'req.headers.cookie',
+              'req.headers["x-csrf-guard"]',
+              'res.headers["set-cookie"]',
+            ],
+            censor: '[REDACTED]',
+          },
+        },
+      }),
+    }),
+    CqrsModule.forRoot(),
+    PrismaModule,
+    StorageModule,
+    HealthModule,
+  ],
+})
+export class AppModule {}
