@@ -5,6 +5,7 @@ import type { AuditChanges } from '../../infrastructure/audit/audit.service.js';
 import { AuditService } from '../../infrastructure/audit/audit.service.js';
 import { MailerService } from '../../infrastructure/mail/mailer.service.js';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { ApiError } from '../../common/errors/api-error.js';
 import { ActionTokenService } from './action-token.service.js';
 import { normalizeEmail } from './email.js';
@@ -55,6 +56,7 @@ export class AuthRegistrationService {
     private readonly actionTokens: ActionTokenService,
     private readonly mailer: MailerService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async register(input: RegisterInput, traceId: string = randomUUID()): Promise<RegisterResult> {
@@ -210,6 +212,17 @@ export class AuthRegistrationService {
               select: { id: true, email: true, fullName: true },
             })
           : [];
+
+      await this.notifications.createMany(
+        admins.map((admin) => ({
+          userId: admin.id,
+          dedupKey: `user.pending:${user.id}:${updated.version}`,
+          type: 'user.pending',
+          text: `Пользователь ${user.fullName} (${user.email}) подтвердил почту и ожидает одобрения.`,
+          path: '/admin/users',
+        })),
+        tx,
+      );
 
       const changes: AuditChanges = {
         status: { from: user.status, to: nextStatus },

@@ -417,6 +417,180 @@
         ]
       }
     },
+    "/api/notifications": {
+      "get": {
+        "operationId": "notificationsList",
+        "parameters": [
+          {
+            "name": "unread",
+            "required": false,
+            "in": "query",
+            "description": "true — только непрочитанные, false — только прочитанные",
+            "schema": {
+              "example": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Список уведомлений",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationListResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Уведомления пользователя",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/read-all": {
+      "post": {
+        "operationId": "notificationsReadAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Все уведомления прочитаны",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadAllNotificationsResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Отметить все уведомления прочитанными",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/notifications/{id}/read": {
+      "post": {
+        "operationId": "notificationsRead",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Уведомление прочитано",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Уведомление не найдено",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Отметить уведомление прочитанным",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
     "/api/users/me": {
       "get": {
         "operationId": "usersMeGet",
@@ -1412,6 +1586,84 @@
         ]
       }
     },
+    "/api/dashboard": {
+      "get": {
+        "operationId": "dashboardGet",
+        "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Начало периода включительно (ISO 8601)",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Конец периода исключительно (ISO 8601)",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": false,
+            "in": "query",
+            "description": "Фильтр по мероприятию организатора",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Данные сводки",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Сводка пользователя по роли",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
     "/api/health/live": {
       "get": {
         "operationId": "healthLive",
@@ -1900,6 +2152,130 @@
           "data"
         ]
       },
+      "NotificationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "40000000-0000-4000-8000-000000000001"
+          },
+          "type": {
+            "type": "string",
+            "example": "user.verified"
+          },
+          "text": {
+            "type": "string",
+            "example": "Пользователь подтвердил почту и ожидает одобрения."
+          },
+          "path": {
+            "type": "string",
+            "nullable": true,
+            "example": "/admin/users"
+          },
+          "readAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "text",
+          "path",
+          "readAt",
+          "createdAt"
+        ]
+      },
+      "NotificationMetaDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "pageSize": {
+            "type": "number",
+            "example": 20
+          },
+          "total": {
+            "type": "number",
+            "example": 3
+          },
+          "totalPages": {
+            "type": "number",
+            "example": 1
+          },
+          "unreadCount": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "page",
+          "pageSize",
+          "total",
+          "totalPages",
+          "unreadCount"
+        ]
+      },
+      "NotificationListResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/NotificationMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "ReadAllNotificationsDataDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "example": 2,
+            "description": "Количество отмеченных уведомлений"
+          }
+        },
+        "required": [
+          "count"
+        ]
+      },
+      "ReadAllNotificationsResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ReadAllNotificationsDataDto"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "NotificationResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/NotificationDto"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "UserSupplierDto": {
         "type": "object",
         "properties": {
@@ -2372,6 +2748,209 @@
         "required": [
           "data",
           "meta"
+        ]
+      },
+      "DashboardCounterDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "example": "freeRequests"
+          },
+          "label": {
+            "type": "string",
+            "example": "Свободные заявки"
+          },
+          "count": {
+            "type": "number",
+            "nullable": true,
+            "example": 3,
+            "description": "Количество, если счётчик количественный"
+          },
+          "amount": {
+            "type": "string",
+            "nullable": true,
+            "example": "1250.00",
+            "description": "Сумма в рублях строкой, если счётчик денежный"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "count",
+          "amount"
+        ]
+      },
+      "DashboardTaskDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "50000000-0000-4000-8000-000000000001"
+          },
+          "kind": {
+            "type": "string",
+            "example": "request"
+          },
+          "title": {
+            "type": "string",
+            "example": "Закупка посуды для конференции"
+          },
+          "subtitle": {
+            "type": "string",
+            "nullable": true,
+            "example": "Конференция 2026"
+          },
+          "status": {
+            "type": "string",
+            "example": "NEW"
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "path": {
+            "type": "string",
+            "example": "/requests/50000000-0000-4000-8000-000000000001"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "subtitle",
+          "status",
+          "deadline",
+          "path"
+        ]
+      },
+      "DashboardRecentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "40000000-0000-4000-8000-000000000001"
+          },
+          "type": {
+            "type": "string",
+            "example": "registration.approved"
+          },
+          "text": {
+            "type": "string",
+            "example": "Регистрация одобрена."
+          },
+          "path": {
+            "type": "string",
+            "nullable": true,
+            "example": "/"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "text",
+          "path",
+          "createdAt"
+        ]
+      },
+      "DashboardSpendingDto": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "example": "60000000-0000-4000-8000-000000000001"
+          },
+          "eventName": {
+            "type": "string",
+            "example": "Конференция 2026"
+          },
+          "budget": {
+            "type": "string",
+            "example": "100000.00"
+          },
+          "committed": {
+            "type": "string",
+            "example": "42500.00"
+          },
+          "paid": {
+            "type": "string",
+            "example": "15000.00"
+          },
+          "remaining": {
+            "type": "string",
+            "example": "57500.00"
+          }
+        },
+        "required": [
+          "eventId",
+          "eventName",
+          "budget",
+          "committed",
+          "paid",
+          "remaining"
+        ]
+      },
+      "DashboardDataDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "example": "ORGANIZER",
+            "enum": [
+              "ORGANIZER",
+              "PURCHASER",
+              "SUPPLIER",
+              "COURIER",
+              "ADMIN"
+            ]
+          },
+          "counters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardCounterDto"
+            }
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardTaskDto"
+            }
+          },
+          "recent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardRecentDto"
+            }
+          },
+          "spending": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardSpendingDto"
+            }
+          }
+        },
+        "required": [
+          "role",
+          "counters",
+          "tasks",
+          "recent",
+          "spending"
+        ]
+      },
+      "DashboardResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DashboardDataDto"
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "HealthStatusDto": {

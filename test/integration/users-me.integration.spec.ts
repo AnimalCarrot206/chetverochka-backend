@@ -84,9 +84,7 @@ function getSetCookies(response: request.Response): string[] {
 }
 
 function refreshTokenFromResponse(response: request.Response): string {
-  const setCookie = getSetCookies(response).find((cookie) =>
-    cookie.startsWith('refreshToken='),
-  );
+  const setCookie = getSetCookies(response).find((cookie) => cookie.startsWith('refreshToken='));
   if (setCookie === undefined) {
     throw new Error('Expected refreshToken Set-Cookie header');
   }
@@ -136,10 +134,7 @@ describe('Users me endpoints', () => {
     return { id: created.id, supplierId: created.supplier?.id ?? null };
   }
 
-  async function login(
-    email: string,
-    password: string = PASSWORD,
-  ): Promise<request.Response> {
+  async function login(email: string, password: string = PASSWORD): Promise<request.Response> {
     return request(app.getHttpServer()).post('/api/auth/login').send({ email, password });
   }
 
@@ -357,7 +352,7 @@ describe('Users me endpoints', () => {
     });
   });
 
-  it('changes password, revokes other sessions and keeps current session active', async () => {
+  it('changes password, revokes all sessions and requires signing in again', async () => {
     const user = await createUser('password-me@example.com');
 
     const firstLogin = await login('password-me@example.com');
@@ -413,8 +408,6 @@ describe('Users me endpoints', () => {
     const secondSession = await prisma.session.findUniqueOrThrow({
       where: { refreshHash: sha256Hex(secondRefresh) },
     });
-    expect(firstSession.revokedAt).toBeNull();
-    expect(secondSession.revokedAt).toBeInstanceOf(Date);
     expect(await prisma.session.count({ where: { userId: user.id } })).toBe(2);
 
     const audit = await prisma.auditLog.findFirstOrThrow({
@@ -422,7 +415,9 @@ describe('Users me endpoints', () => {
     });
     expect(audit.actorId).toBe(user.id);
     expect(audit.traceId).toBe('password-trace-1');
-    expect(audit.changes).toEqual({ sessionsRevoked: 1 });
+    expect(firstSession.revokedAt).toBeInstanceOf(Date);
+    expect(secondSession.revokedAt).toBeInstanceOf(Date);
+    expect(audit.changes).toEqual({ sessionsRevoked: 2 });
     const auditText = JSON.stringify(audit);
     expect(auditText).not.toContain(PASSWORD);
     expect(auditText).not.toContain(NEW_PASSWORD);
@@ -443,12 +438,12 @@ describe('Users me endpoints', () => {
     expect(errorCode(secondDeviceMe.body)).toBe('SESSION_EXPIRED');
 
     const currentDeviceMe = await getMe(firstToken);
-    expect(currentDeviceMe.status).toBe(200);
-    expect((currentDeviceMe.body as UserBody).data.id).toBe(user.id);
+    expect(currentDeviceMe.status).toBe(401);
+    expect(errorCode(currentDeviceMe.body)).toBe('SESSION_EXPIRED');
 
     const currentDeviceRefresh = await refreshRequest(firstRefresh);
-    expect(currentDeviceRefresh.status).toBe(200);
-    expect(authBody(currentDeviceRefresh).data.user.id).toBe(user.id);
+    expect(currentDeviceRefresh.status).toBe(401);
+    expect(errorCode(currentDeviceRefresh.body)).toBe('SESSION_EXPIRED');
 
     const newPasswordLogin = await login('password-me@example.com', NEW_PASSWORD);
     expect(newPasswordLogin.status).toBe(200);

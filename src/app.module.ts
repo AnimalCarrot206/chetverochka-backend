@@ -9,7 +9,9 @@ import { PrismaModule } from './infrastructure/prisma/prisma.module.js';
 import { StorageModule } from './infrastructure/storage/storage.module.js';
 import { AdminModule } from './modules/admin/admin.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
 @Module({
@@ -48,6 +50,8 @@ import { UsersModule } from './modules/users/users.module.js';
     AuthModule,
     UsersModule,
     AdminModule,
+    NotificationsModule,
+    DashboardModule,
     HealthModule,
   ],
 })

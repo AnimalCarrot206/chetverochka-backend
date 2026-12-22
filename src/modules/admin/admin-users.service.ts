@@ -5,6 +5,7 @@ import { AuditService } from '../../infrastructure/audit/audit.service.js';
 import { MailerService } from '../../infrastructure/mail/mailer.service.js';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 import { SessionService } from '../auth/session.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { ADMIN_USER_SELECT, toAdminUserView, type AdminUserView } from './admin-user-view.js';
 import type {
   AdminUserSortField,
@@ -61,6 +62,7 @@ export class AdminUsersService {
     private readonly audit: AuditService,
     private readonly sessions: SessionService,
     private readonly mailer: MailerService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async list(query: AdminUsersQueryDto): Promise<UserListResult> {
@@ -151,6 +153,18 @@ export class AdminUsersService {
         },
         tx,
       );
+      await this.notifications.createMany(
+        [
+          {
+            userId: locked.id,
+            dedupKey: `user.approved:${locked.id}:${user.version}`,
+            type: 'registration.approved',
+            text: 'Регистрация одобрена. Теперь вам доступны разделы системы.',
+            path: '/',
+          },
+        ],
+        tx,
+      );
       return { user, email: locked.email, fullName: locked.fullName };
     });
 
@@ -194,6 +208,18 @@ export class AdminUsersService {
           },
           traceId,
         },
+        tx,
+      );
+      await this.notifications.createMany(
+        [
+          {
+            userId: locked.id,
+            dedupKey: `user.rejected:${locked.id}:${user.version}`,
+            type: 'registration.rejected',
+            text: `Регистрация отклонена. Причина: ${reason}`,
+            path: null,
+          },
+        ],
         tx,
       );
       return { user, email: locked.email, fullName: locked.fullName };

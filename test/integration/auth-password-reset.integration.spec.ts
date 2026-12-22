@@ -86,12 +86,13 @@ describe('Auth password reset and invited ADMIN activation', () => {
   }
 
   async function forgot(email: string): Promise<request.Response> {
-    return request(app.getHttpServer())
-      .post('/api/auth/forgot-password')
-      .send({ email });
+    return request(app.getHttpServer()).post('/api/auth/forgot-password').send({ email });
   }
 
-  async function reset(token: string, newPassword: string = NEW_PASSWORD): Promise<request.Response> {
+  async function reset(
+    token: string,
+    newPassword: string = NEW_PASSWORD,
+  ): Promise<request.Response> {
     return request(app.getHttpServer())
       .post('/api/auth/reset-password')
       .send({ token, newPassword });
@@ -270,9 +271,7 @@ describe('Auth password reset and invited ADMIN activation', () => {
     const afterResetRefresh = await refreshRequest(refreshToken3);
     expect(afterResetRefresh.status).toBe(401);
     expect(errorCode(afterResetRefresh.body)).toBe('SESSION_EXPIRED');
-    expect(
-      await prisma.session.count({ where: { userId: user.id, revokedAt: null } }),
-    ).toBe(0);
+    expect(await prisma.session.count({ where: { userId: user.id, revokedAt: null } })).toBe(0);
 
     const repeatedReset = await reset(resetToken);
     expect(repeatedReset.status).toBe(400);
@@ -369,7 +368,8 @@ describe('Auth password reset and invited ADMIN activation', () => {
 
     const loginResponse = await login('invited-admin@example.com', NEW_PASSWORD);
     expect(loginResponse.status).toBe(200);
-    expect((loginResponse.body as { data: { user: { role: string; status: string } } }).data.user)
-      .toMatchObject({ role: 'ADMIN', status: 'ACTIVE' });
+    expect(
+      (loginResponse.body as { data: { user: { role: string; status: string } } }).data.user,
+    ).toMatchObject({ role: 'ADMIN', status: 'ACTIVE' });
   });
 });

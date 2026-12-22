@@ -1,13 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  HttpStatus,
-  Patch,
-  Post,
-  Req,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post, Req } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -74,7 +65,7 @@ export class UsersController {
   @ApiOperation({ operationId: 'usersMePasswordChange', summary: 'Смена пароля пользователя' })
   @ApiOkResponse({
     type: PasswordChangedResponseDto,
-    description: 'Пароль изменён, прочие сессии отозваны',
+    description: 'Пароль изменён, все сессии отозваны, требуется повторный вход',
   })
   @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Ошибка валидации' })
   @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Требуется вход' })
@@ -82,8 +73,8 @@ export class UsersController {
     @Body() dto: ChangePasswordDto,
     @Req() request: AuthenticatedRequest,
   ): Promise<{ data: { ok: true } }> {
-    const { id, sid } = requireUser(request);
-    await this.users.changePassword(id, sid, dto, requestTraceId(request));
+    const { id } = requireUser(request);
+    await this.users.changePassword(id, dto, requestTraceId(request));
     return { data: { ok: true } };
   }
 }

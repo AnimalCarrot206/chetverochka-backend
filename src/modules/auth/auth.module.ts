@@ -4,6 +4,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { APP_ENV, type AppEnv } from '../../config/env.js';
 import { AuditModule } from '../../infrastructure/audit/audit.module.js';
 import { MailerModule } from '../../infrastructure/mail/mailer.module.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { ActionTokenService } from './action-token.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthPasswordResetService } from './auth-password-reset.service.js';
@@ -22,6 +23,7 @@ import { SessionService } from './session.service.js';
   imports: [
     MailerModule,
     AuditModule,
+    NotificationsModule,
     JwtModule.registerAsync({
       inject: [APP_ENV],
       useFactory: (env: AppEnv) => ({

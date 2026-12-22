@@ -1,10 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ApiError } from '../../common/errors/api-error.js';
-import type {
-  AccountStatus,
-  Prisma,
-  Role,
-} from '../../generated/prisma/client.js';
+import type { AccountStatus, Prisma, Role } from '../../generated/prisma/client.js';
 import { AuditService } from '../../infrastructure/audit/audit.service.js';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 import { PasswordHasher } from '../auth/password-hasher.js';
@@ -172,12 +168,7 @@ export class UsersService {
     });
   }
 
-  async changePassword(
-    userId: string,
-    currentSessionId: string,
-    dto: ChangePasswordDto,
-    traceId: string,
-  ): Promise<void> {
+  async changePassword(userId: string, dto: ChangePasswordDto, traceId: string): Promise<void> {
     const user = await this.prisma.user.findFirst({
       where: { id: userId, deletedAt: null },
       select: { id: true, passwordHash: true },
@@ -197,10 +188,7 @@ export class UsersService {
         where: { id: userId },
         data: { passwordHash },
       });
-      const sessionsRevoked = await this.sessions.revokeAllForUser(userId, {
-        tx,
-        exceptSessionId: currentSessionId,
-      });
+      const sessionsRevoked = await this.sessions.revokeAllForUser(userId, { tx });
       await this.audit.write(
         {
           actorId: userId,

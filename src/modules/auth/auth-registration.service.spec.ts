@@ -9,6 +9,7 @@ import type {
   VerificationMailParams,
 } from '../../infrastructure/mail/mailer.service.js';
 import type { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
+import type { NotificationsService } from '../notifications/notifications.service.js';
 
 interface VerifyUserRow {
   id: string;
@@ -194,8 +195,19 @@ function createHarness(): Harness {
     },
   } as unknown as AuditService;
 
+  const notifications = {
+    createMany: (): Promise<void> => Promise.resolve(),
+  } as unknown as NotificationsService;
+
   return {
-    service: new AuthRegistrationService(prisma, passwordHasher, actionTokens, mailer, audit),
+    service: new AuthRegistrationService(
+      prisma,
+      passwordHasher,
+      actionTokens,
+      mailer,
+      audit,
+      notifications,
+    ),
     state,
     calls,
   };
