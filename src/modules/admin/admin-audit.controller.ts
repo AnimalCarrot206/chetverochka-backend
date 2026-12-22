@@ -1,4 +1,5 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { QueryBus } from '@nestjs/cqrs';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -9,7 +10,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { ErrorResponseDto } from '../../common/dto/error-response.dto.js';
-import { AdminAuditService, type AuditView } from './admin-audit.service.js';
+import { ListAuditQuery, type AuditListResult } from './admin-audit.queries.js';
 import { AdminGuard } from './admin.guard.js';
 import { AuditListResponseDto } from './dto/admin-response.dto.js';
 import { AdminAuditQueryDto } from './dto/admin.dto.js';
@@ -19,7 +20,7 @@ import { AdminAuditQueryDto } from './dto/admin.dto.js';
 @UseGuards(AdminGuard)
 @Controller('admin/audit')
 export class AdminAuditController {
-  constructor(private readonly audit: AdminAuditService) {}
+  constructor(private readonly queryBus: QueryBus) {}
 
   @Get()
   @ApiOperation({ operationId: 'adminAuditList', summary: 'Журнал аудита' })
@@ -27,10 +28,7 @@ export class AdminAuditController {
   @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Ошибка валидации' })
   @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Требуется вход' })
   @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Доступ только для ADMIN' })
-  async list(@Query() query: AdminAuditQueryDto): Promise<{
-    data: AuditView[];
-    meta: { page: number; pageSize: number; total: number; totalPages: number };
-  }> {
-    return this.audit.list(query);
+  list(@Query() query: AdminAuditQueryDto): Promise<AuditListResult> {
+    return this.queryBus.execute<ListAuditQuery, AuditListResult>(new ListAuditQuery(query));
   }
 }

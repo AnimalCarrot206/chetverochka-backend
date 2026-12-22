@@ -13,13 +13,16 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 import { DeliveriesModule } from './modules/deliveries/deliveries.module.js';
+import { DocumentsModule } from './modules/documents/documents.module.js';
 import { EventsModule } from './modules/events/events.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { OffersModule } from './modules/offers/offers.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
+import { ReportsModule } from './modules/reports/reports.module.js';
 import { RequestsModule } from './modules/requests/requests.module.js';
+import { SchedulerModule } from './modules/schedule/scheduler.module.js';
 import { SuppliersModule } from './modules/suppliers/suppliers.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
@@ -70,6 +73,9 @@ import { UsersModule } from './modules/users/users.module.js';
     DeliveriesModule,
     OrdersModule,
     PaymentsModule,
+    DocumentsModule,
+    ReportsModule,
+    SchedulerModule,
     HealthModule,
   ],
 })

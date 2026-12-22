@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { MulterError } from 'multer';
 import { randomUUID } from 'node:crypto';
 import {
   ApiError,
@@ -111,6 +112,21 @@ export class AllExceptionsFilter implements ExceptionFilter {
             : { retryAfterSeconds: body.retryAfterSeconds }),
         };
       }
+    }
+
+    if (exception instanceof MulterError) {
+      if (exception.code === 'LIMIT_FILE_SIZE') {
+        return {
+          status: HttpStatus.PAYLOAD_TOO_LARGE,
+          code: 'FILE_TOO_LARGE',
+          message: DEFAULT_ERROR_MESSAGES.FILE_TOO_LARGE,
+        };
+      }
+      return {
+        status: HttpStatus.BAD_REQUEST,
+        code: 'VALIDATION_ERROR',
+        message: DEFAULT_ERROR_MESSAGES.VALIDATION_ERROR,
+      };
     }
 
     if (exception instanceof HttpException) {

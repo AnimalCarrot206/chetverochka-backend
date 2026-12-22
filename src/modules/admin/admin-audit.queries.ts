@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { QueryHandler, type IQueryHandler } from '@nestjs/cqrs';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 import type { AdminAuditQueryDto, AuditSortField, SortDirection } from './dto/admin.dto.js';
@@ -27,7 +27,7 @@ export interface AuditView {
   traceId: string;
 }
 
-interface AuditListResult {
+export interface AuditListResult {
   data: AuditView[];
   meta: {
     page: number;
@@ -69,35 +69,40 @@ function toAuditView(row: AuditRow): AuditView {
   };
 }
 
-@Injectable()
-export class AdminAuditService {
+export class ListAuditQuery {
+  constructor(public readonly query: AdminAuditQueryDto) {}
+}
+
+@QueryHandler(ListAuditQuery)
+export class ListAuditHandler implements IQueryHandler<ListAuditQuery, AuditListResult> {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(query: AdminAuditQueryDto): Promise<AuditListResult> {
-    const page = query.page ?? 1;
-    const pageSize = query.pageSize ?? 20;
-    const sort = query.sort ?? 'createdAt';
-    const direction = query.direction ?? 'desc';
+  async execute(query: ListAuditQuery): Promise<AuditListResult> {
+    const params = query.query;
+    const page = params.page ?? 1;
+    const pageSize = params.pageSize ?? 20;
+    const sort = params.sort ?? 'createdAt';
+    const direction = params.direction ?? 'desc';
 
     const where: Prisma.AuditLogWhereInput = {};
-    const entity = query.entity?.trim();
+    const entity = params.entity?.trim();
     if (entity !== undefined && entity !== '') {
       where.entity = entity;
     }
-    if (query.entityId !== undefined) {
-      where.entityId = query.entityId;
+    if (params.entityId !== undefined) {
+      where.entityId = params.entityId;
     }
-    if (query.actorId !== undefined) {
-      where.actorId = query.actorId;
+    if (params.actorId !== undefined) {
+      where.actorId = params.actorId;
     }
     const createdAt: Prisma.DateTimeFilter = {};
-    if (query.from !== undefined) {
-      createdAt.gte = new Date(query.from);
+    if (params.from !== undefined) {
+      createdAt.gte = new Date(params.from);
     }
-    if (query.to !== undefined) {
-      createdAt.lt = new Date(query.to);
+    if (params.to !== undefined) {
+      createdAt.lt = new Date(params.to);
     }
-    if (query.from !== undefined || query.to !== undefined) {
+    if (params.from !== undefined || params.to !== undefined) {
       where.createdAt = createdAt;
     }
 

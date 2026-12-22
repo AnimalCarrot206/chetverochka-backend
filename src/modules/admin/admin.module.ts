@@ -6,7 +6,7 @@ import { NotificationsModule } from '../notifications/notifications.module.js';
 import { AdminAdminsController } from './admin-admins.controller.js';
 import { AdminAdminsService } from './admin-admins.service.js';
 import { AdminAuditController } from './admin-audit.controller.js';
-import { AdminAuditService } from './admin-audit.service.js';
+import { ListAuditHandler } from './admin-audit.queries.js';
 import { AdminUsersController } from './admin-users.controller.js';
 import { AdminUsersService } from './admin-users.service.js';
 import { AdminGuard } from './admin.guard.js';
@@ -14,6 +14,6 @@ import { AdminGuard } from './admin.guard.js';
 @Module({
   imports: [AuthModule, AuditModule, MailerModule, NotificationsModule],
   controllers: [AdminUsersController, AdminAdminsController, AdminAuditController],
-  providers: [AdminGuard, AdminUsersService, AdminAdminsService, AdminAuditService],
+  providers: [AdminGuard, AdminUsersService, AdminAdminsService, ListAuditHandler],
 })
 export class AdminModule {}
