@@ -100,8 +100,17 @@ export class JwtAuthGuard implements CanActivate {
     if (session.userId !== sub || session.revokedAt !== null || session.expiresAt <= now) {
       throw new ApiError(401, 'SESSION_EXPIRED');
     }
-    if (user.status !== 'ACTIVE') {
-      throw new ApiError(401, 'UNAUTHENTICATED');
+    switch (user.status) {
+      case 'ACTIVE':
+        break;
+      case 'PENDING':
+        throw new ApiError(403, 'ACCOUNT_PENDING');
+      case 'UNVERIFIED':
+        throw new ApiError(403, 'EMAIL_UNVERIFIED');
+      case 'REJECTED':
+        throw new ApiError(403, 'FORBIDDEN');
+      default:
+        throw new ApiError(403, 'FORBIDDEN');
     }
 
     request.user = {

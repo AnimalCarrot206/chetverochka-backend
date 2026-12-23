@@ -12747,6 +12747,74 @@
           "reason"
         ]
       },
+      "QueueOrderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pickup": {
+            "type": "string",
+            "example": "Москва, склад 1"
+          },
+          "destination": {
+            "type": "string",
+            "example": "Москва, зал А"
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "parcelCount": {
+            "type": "number",
+            "example": 2
+          },
+          "version": {
+            "type": "number",
+            "example": 1
+          }
+        },
+        "required": [
+          "id",
+          "pickup",
+          "destination",
+          "deadline",
+          "parcelCount",
+          "version"
+        ]
+      },
+      "FreeOrdersResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueueOrderDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ListMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "PackOrderDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "example": 2,
+            "description": "Актуальная версия заказа"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
       "OrderLineDto": {
         "type": "object",
         "properties": {
@@ -12872,37 +12940,6 @@
           "version",
           "createdAt",
           "lines"
-        ]
-      },
-      "FreeOrdersResponseDto": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OrderDto"
-            }
-          },
-          "meta": {
-            "$ref": "#/components/schemas/ListMetaDto"
-          }
-        },
-        "required": [
-          "data",
-          "meta"
-        ]
-      },
-      "PackOrderDto": {
-        "type": "object",
-        "properties": {
-          "version": {
-            "type": "number",
-            "example": 2,
-            "description": "Актуальная версия заказа"
-          }
-        },
-        "required": [
-          "version"
         ]
       },
       "OrderResponseDto": {

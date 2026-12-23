@@ -1,4 +1,9 @@
 import type { OrderStatus, Prisma } from '../../generated/prisma/client.js';
+import {
+  PARCEL_SELECT,
+  toParcelView,
+  type ParcelView,
+} from '../deliveries/deliveries.views.js';
 
 export const ORDER_SELECT = {
   id: true,
@@ -24,6 +29,10 @@ export const ORDER_SELECT = {
       subtotal: true,
     },
     orderBy: [{ name: 'asc' }, { id: 'asc' }],
+  },
+  parcels: {
+    select: PARCEL_SELECT,
+    orderBy: { number: 'asc' },
   },
 } satisfies Prisma.PurchaseOrderSelect;
 
@@ -53,6 +62,7 @@ export interface OrderView {
   paidAt: Date | null;
   createdAt: Date;
   lines: OrderLineView[];
+  parcels: ParcelView[];
 }
 
 export interface CourierOrderLineView {
@@ -98,6 +108,38 @@ export function toCourierOrderView(row: OrderRow): CourierOrderView {
   };
 }
 
+export const QUEUE_ORDER_SELECT = {
+  id: true,
+  pickup: true,
+  destination: true,
+  version: true,
+  revision: { select: { request: { select: { deadline: true } } } },
+  _count: { select: { parcels: true } },
+} satisfies Prisma.PurchaseOrderSelect;
+
+export type QueueOrderRow = Prisma.PurchaseOrderGetPayload<{ select: typeof QUEUE_ORDER_SELECT }>;
+
+export interface QueueOrderView {
+  id: string;
+  pickup: string;
+  destination: string;
+  deadline: Date;
+  parcelCount: number;
+  version: number;
+}
+
+/** Проекция свободной очереди: без строк заказа, поставщика и коммерческих условий. */
+export function toQueueOrderView(row: QueueOrderRow): QueueOrderView {
+  return {
+    id: row.id,
+    pickup: row.pickup,
+    destination: row.destination,
+    deadline: row.revision.request.deadline,
+    parcelCount: row._count.parcels,
+    version: row.version,
+  };
+}
+
 export function toOrderView(row: OrderRow): OrderView {
   return {
     id: row.id,
@@ -121,5 +163,6 @@ export function toOrderView(row: OrderRow): OrderView {
       price: line.price.toFixed(2),
       subtotal: line.subtotal.toFixed(2),
     })),
+    parcels: row.parcels.map(toParcelView),
   };
 }

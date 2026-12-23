@@ -5,7 +5,11 @@ import { ApiError } from '../../common/errors/api-error.js';
 import { listMeta, type ListMeta } from '../../common/pagination.js';
 import { isUuid } from '../../common/uuid.js';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
-import { ORDER_SELECT, toCourierOrderView, type CourierOrderView } from '../orders/orders.views.js';
+import {
+  QUEUE_ORDER_SELECT,
+  toQueueOrderView,
+  type QueueOrderView,
+} from '../orders/orders.views.js';
 import { buildRouteStops, type RouteStopView } from './deliveries.rules.js';
 import {
   PARCEL_SELECT,
@@ -18,7 +22,7 @@ import type { FreeOrdersQueryDto } from './dto/delivery.dto.js';
 const PARCEL_ROLES: readonly Role[] = ['ORGANIZER', 'PURCHASER', 'SUPPLIER', 'COURIER'];
 
 export interface FreeOrdersResult {
-  data: CourierOrderView[];
+  data: QueueOrderView[];
   meta: ListMeta;
 }
 
@@ -53,14 +57,13 @@ export class FreeOrdersHandler implements IQueryHandler<FreeOrdersQuery, FreeOrd
       where.OR = [
         { pickup: { contains: q, mode: 'insensitive' } },
         { destination: { contains: q, mode: 'insensitive' } },
-        { supplier: { name: { contains: q, mode: 'insensitive' } } },
       ];
     }
     return this.prisma.$transaction(async (tx) => {
       const [rows, total] = await Promise.all([
         tx.purchaseOrder.findMany({
           where,
-          select: ORDER_SELECT,
+          select: QUEUE_ORDER_SELECT,
           orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
           skip: (page - 1) * pageSize,
           take: pageSize,
@@ -68,7 +71,7 @@ export class FreeOrdersHandler implements IQueryHandler<FreeOrdersQuery, FreeOrd
         tx.purchaseOrder.count({ where }),
       ]);
       return {
-        data: rows.map(toCourierOrderView),
+        data: rows.map(toQueueOrderView),
         meta: listMeta(page, pageSize, total),
       };
     });

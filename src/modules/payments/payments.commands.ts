@@ -126,7 +126,7 @@ export class PayOrderHandler implements ICommandHandler<PayOrderCommand, PayOrde
               'Ключ идемпотентности уже использован для другого заказа',
             );
           }
-          return { payment: toPaymentView(byKey), orderStatus: 'PAID' };
+          return { payment: toPaymentView(byKey), orderStatus: locked.status };
         }
 
         const byOrder = await tx.payment.findUnique({
@@ -200,7 +200,28 @@ export class PayOrderHandler implements ICommandHandler<PayOrderCommand, PayOrde
       });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new ApiError(409, 'PAYMENT_EXISTS');
+        const payment = await this.prisma.payment.findUnique({
+          where: { requestKey },
+          select: PAYMENT_SELECT,
+        });
+        if (payment === null) {
+          throw new ApiError(409, 'PAYMENT_EXISTS');
+        }
+        if (payment.orderId !== command.orderId) {
+          throw new ApiError(
+            409,
+            'PAYMENT_EXISTS',
+            'Ключ идемпотентности уже использован для другого заказа',
+          );
+        }
+        const order = await this.prisma.purchaseOrder.findUnique({
+          where: { id: payment.orderId },
+          select: { status: true },
+        });
+        if (order === null) {
+          throw new ApiError(404, 'NOT_FOUND');
+        }
+        return { payment: toPaymentView(payment), orderStatus: order.status };
       }
       throw error;
     }

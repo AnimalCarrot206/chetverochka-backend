@@ -221,9 +221,29 @@ export class ReleaseOrderResponseDto {
   data!: ReleaseOrderResultDto;
 }
 
+export class QueueOrderDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty({ example: 'Москва, склад 1' })
+  pickup!: string;
+
+  @ApiProperty({ example: 'Москва, зал А' })
+  destination!: string;
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  deadline!: Date;
+
+  @ApiProperty({ example: 2 })
+  parcelCount!: number;
+
+  @ApiProperty({ example: 1 })
+  version!: number;
+}
+
 export class FreeOrdersResponseDto {
-  @ApiProperty({ type: () => [OrderDto] })
-  data!: OrderDto[];
+  @ApiProperty({ type: () => [QueueOrderDto] })
+  data!: QueueOrderDto[];
 
   @ApiProperty({ type: () => ListMetaDto })
   meta!: ListMetaDto;

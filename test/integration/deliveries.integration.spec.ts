@@ -302,12 +302,32 @@ describe('Deliveries: packing, queue, claim and route', () => {
     expect(freeBody.meta.total).toBe(1);
     expect(freeBody.data[0]).toMatchObject({
       id: fixture.orderId,
-      status: 'READY',
-      courierId: null,
+      pickup: 'Москва, склад 1',
+      destination: 'Москва, зал А',
+      deadline: expect.any(String),
+      parcelCount: 2,
+      version: 3,
     });
-    expect(freeBody.data[0]).not.toHaveProperty('total');
-    expect(freeBody.data[0]).not.toHaveProperty('delivery');
+    for (const hidden of [
+      'revisionId',
+      'requestId',
+      'supplierId',
+      'courierId',
+      'status',
+      'createdAt',
+      'lines',
+      'total',
+      'delivery',
+    ]) {
+      expect(freeBody.data[0]).not.toHaveProperty(hidden);
+    }
     expect(JSON.stringify(freeBody.data[0])).not.toContain('100.00');
+
+    const bySupplier = await authed('get', '/api/orders/free', courierToken).query({
+      q: 'Поставщик Т17',
+    });
+    expect(bySupplier.status).toBe(200);
+    expect((bySupplier.body as { meta: { total: number } }).meta.total).toBe(0);
 
     // Закупщик и поставщик видят посылки заказа.
     const parcels = await authed('get', `/api/orders/${fixture.orderId}/parcels`, purchaserToken);
