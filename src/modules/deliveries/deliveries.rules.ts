@@ -211,7 +211,7 @@ export function buildRouteStops(orders: readonly RouteStopSource[]): RouteStopVi
       });
     }
     const toDeliver = order.parcels
-      .filter((parcel) => parcel.status === 'PREPARED' || parcel.status === 'PICKED_UP')
+      .filter((parcel) => parcel.status === 'PICKED_UP')
       .map((parcel) => parcel.id);
     if (toDeliver.length > 0) {
       entries.push({

@@ -426,18 +426,14 @@ describe('Deliveries: packing, queue, claim and route', () => {
         deadline: string;
       }[];
     }>(route).stops;
-    expect(stops).toHaveLength(2);
+    expect(stops).toHaveLength(1);
     expect(stops[0]).toMatchObject({
       orderId: fixture.orderId,
       kind: 'PICKUP',
       address: 'Москва, склад 1',
     });
     expect(stops[0]?.parcelIds).toHaveLength(2);
-    expect(stops[1]).toMatchObject({
-      orderId: fixture.orderId,
-      kind: 'DELIVERY',
-      address: 'Москва, зал А',
-    });
+    expect(stops.some((stop) => stop.kind === 'DELIVERY')).toBe(false);
 
     const released = await authed(
       'post',
