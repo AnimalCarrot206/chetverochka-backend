@@ -189,7 +189,7 @@ export class DeleteDocumentHandler implements ICommandHandler<DeleteDocumentComm
       throw new ApiError(404, 'NOT_FOUND');
     }
     if (doc.authorId !== actorId) {
-      throw new ApiError(403, 'FORBIDDEN');
+      throw new ApiError(404, 'NOT_FOUND');
     }
     if (context.status === 'ARCHIVED') {
       throw new ApiError(409, 'INVALID_STATE', 'Заявка в архиве, удаление документов недоступно');

@@ -544,8 +544,8 @@ describe('Documents, reports, audit and scheduled tasks (T23, T24, T27)', () => 
       expect(filesAfterUpload).toHaveLength(filesBefore.length + 1);
 
       const foreignDelete = await authed('delete', `/api/documents/${doc.id}`, fx.purchaserToken);
-      expect(foreignDelete.status).toBe(403);
-      expect(errorCode(foreignDelete)).toBe('FORBIDDEN');
+      expect(foreignDelete.status).toBe(404);
+      expect(errorCode(foreignDelete)).toBe('NOT_FOUND');
 
       const supplierDelete = await authed('delete', `/api/documents/${doc.id}`, fx.supplier1Token);
       expect(supplierDelete.status).toBe(404);
