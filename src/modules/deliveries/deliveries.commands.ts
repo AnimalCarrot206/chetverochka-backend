@@ -651,13 +651,14 @@ export class PickupParcelHandler implements ICommandHandler<PickupParcelCommand,
         throw new ApiError(404, 'NOT_FOUND');
       }
       const request = await lockRequest(tx, requestId);
-      if (request?.eventDeletedAt !== null) {
+      if (request === undefined || request.eventDeletedAt !== null) {
         throw new ApiError(404, 'NOT_FOUND');
       }
       const order = await lockOrderForUpdate(tx, parcelRef.orderId);
       if (order?.courierId !== command.actorId) {
         throw new ApiError(404, 'NOT_FOUND');
       }
+      assertRequestMutable(request);
       const parcel = await lockParcelForUpdate(tx, command.parcelId);
       if (parcel?.orderId !== order.id) {
         throw new ApiError(404, 'NOT_FOUND');
