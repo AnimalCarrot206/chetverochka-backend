@@ -124,7 +124,7 @@ export class CreateOrdersHandler implements ICommandHandler<
       }
       const event = await tx.event.findUniqueOrThrow({
         where: { id: requestRow.eventId },
-        select: { location: true },
+        select: { location: true, organizerId: true },
       });
 
       for (const plan of plans) {
@@ -188,21 +188,30 @@ export class CreateOrdersHandler implements ICommandHandler<
       const supplierUserBySupplier = new Map(
         suppliers.map((supplier) => [supplier.id, supplier.userId]),
       );
-      const entries = created.flatMap((order) => {
-        const userId = supplierUserBySupplier.get(order.supplierId);
-        if (userId === undefined) {
-          return [];
-        }
-        return [
-          {
-            userId,
-            dedupKey: `order.created:${order.id}:${order.version}`,
-            type: 'order.created',
-            text: `Оформлен заказ по заявке ${formatRequestNumber(requestRow.serial)} на сумму ${order.total.toFixed(2)} ₽`,
-            path: '/orders',
-          },
-        ];
-      });
+      const entries = [
+        {
+          userId: event.organizerId,
+          dedupKey: `order.created:${locked.id}:${updated.version}`,
+          type: 'order.created',
+          text: `Созданы заказы по заявке ${formatRequestNumber(requestRow.serial)}`,
+          path: `/requests/${locked.id}`,
+        },
+        ...created.flatMap((order) => {
+          const userId = supplierUserBySupplier.get(order.supplierId);
+          if (userId === undefined) {
+            return [];
+          }
+          return [
+            {
+              userId,
+              dedupKey: `order.created:${order.id}:${order.version}`,
+              type: 'order.created',
+              text: `Оформлен заказ по заявке ${formatRequestNumber(requestRow.serial)} на сумму ${order.total.toFixed(2)} ₽`,
+              path: '/orders',
+            },
+          ];
+        }),
+      ];
       await this.notifications.createMany(entries, tx);
 
       return {
