@@ -12,7 +12,7 @@ import { isUuid } from '../../common/uuid.js';
 import { AuditService } from '../../infrastructure/audit/audit.service.js';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
-import { assertVersion, formatRequestNumber } from '../requests/requests.views.js';
+import { assertVersion, formatRequestNumber, lockRequest } from '../requests/requests.views.js';
 import type { PayOrderDto } from './dto/payment.dto.js';
 import { isValidIdempotencyKey } from './payments.rules.js';
 
@@ -94,6 +94,27 @@ export class PayOrderHandler implements ICommandHandler<PayOrderCommand, PayOrde
 
     try {
       return await runSerializableTransaction(this.prisma, async (tx) => {
+        const reference = await tx.purchaseOrder.findUnique({
+          where: { id: command.orderId },
+          select: {
+            revision: {
+              select: {
+                requestId: true,
+                request: { select: { eventId: true } },
+              },
+            },
+          },
+        });
+        if (reference === null) {
+          throw new ApiError(404, 'NOT_FOUND');
+        }
+        await tx.$queryRaw`
+          SELECT id FROM "Event" WHERE id = ${reference.revision.request.eventId}::uuid FOR UPDATE
+        `;
+        const request = await lockRequest(tx, reference.revision.requestId);
+        if (request === undefined || request.eventDeletedAt !== null) {
+          throw new ApiError(404, 'NOT_FOUND');
+        }
         const rows = await tx.$queryRaw<LockedOrder[]>`
           SELECT o.id, o.status, o.version, o.total::text AS "orderTotal",
             req.serial, e."organizerId", req."purchaserId", s."userId" AS "supplierUserId"
